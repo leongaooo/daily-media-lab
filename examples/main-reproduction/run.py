@@ -44,7 +44,7 @@ def call(*command, capture=False, env=None):
 
 
 def script(name, *args):
-    call(sys.executable, SCRIPTS / f"{name}.py", *args)
+    call(sys.executable, "-X", "utf8", SCRIPTS / f"{name}.py", *args)
 
 
 def prepare_editorial(job, segments):

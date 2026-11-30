@@ -18,7 +18,16 @@ class EditorialContractTests(unittest.TestCase):
         self.temporary = tempfile.TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)
         self.base = Path(self.temporary.name)
-        self.runtime = {}
+        cli = self.base / "node_modules/@remotion/cli/remotion-cli.js"
+        cli.parent.mkdir(parents=True)
+        cli.touch()
+        probe = self.base / "ffprobe"
+        probe.touch()
+        self.runtime = {"remotion_install": str(self.base), "ffprobe": str(probe)}
+        # The contract checks paths only. The Windows media workflow runs the real tools.
+        node = patch.object(editorial.shutil, "which", return_value="node")
+        node.start()
+        self.addCleanup(node.stop)
 
     def test_missing_flow_nodes_stops_instead_of_rendering_demo(self):
         project = {"scenes": [{"editorial_kind": "flow"}]}
