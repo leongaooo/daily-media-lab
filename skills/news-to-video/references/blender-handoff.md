@@ -89,6 +89,6 @@ Remotion逐字节暂存PNG，原1920×1080像素呈现，y904以下仅裁罩，�
 
 cue JSON为数组：`[{"scene":0,"text":"字幕原文","start":0,"end":20}]`。每项按顺序对应一条segments，必须连续覆盖原始音频样本时长，`text/scene` 完全匹配。秒数为实测句级边界，非按文字均分；工具只把绝对时间统一半帧向上转换为整数帧。视频总帧向上取整，末cue显示到最后帧，保留尾音。词级语义事件应另行实测，不从句内比例推断。
 
-配乐显式选 `music.track_id` 并写 `selection_reason`，或者 `mode:off`。不随机选曲。独立 `sound_tracks` 事件有track_id/path/sha256/kind(ambience|effect)/start/duration/gain_db/source_url/license/attribution/purpose，可选fade_seconds/duck_db；保持原速，不隐式循环，设计声音必须标明非现场录音。
+配乐显式选 `music.track_id` 并写 `selection_reason`，或者 `mode:off`。不随机选曲。独立 `sound_tracks` 事件有track_id/path/sha256/kind(ambience|effect|music)/start/duration/gain_db/source_url/license/attribution/purpose，环境音与音效可选 fade_seconds，配乐取段与淡变参照[声音制作](audio-production.md)，三类轨道均可选 duck_db；保持原速，不隐式循环，设计声音必须标明非现场录音。
 
 交付验收分别记录：媒体身份/完整解码与帧数、色彩往返、抽帧、连续观看、耳机/普通扬声器试听、事实复核、用户方向认可。没有完成的层次保持未验收。

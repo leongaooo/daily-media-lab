@@ -16,6 +16,10 @@
 
 ## 先看成果
 
+### IDC 栏目声画衔接 · 2026-11-30
+
+日更在锁稿前标出片头进正文和正文进尾幕的切点。字幕先点明要看的对象和变化，画面给出对应线索。独立配乐支持原曲取段及半余弦淡入淡出。[实现与验证](docs/progress/2026-11-30-idc-bookend-continuity.md)
+
 ### main 统一制作与公开复现 · 2026-11-30
 
 main 的新配音只使用 B 版男声。公开 Windows CI 发布带字幕的静音两镜样例，检查 Blender、SVG、237 帧、两条字幕及完整解码。[复现样例及支持矩阵](examples/main-reproduction/README.md) · [同步记录](docs/progress/2026-11-30-main-reproduction.md)

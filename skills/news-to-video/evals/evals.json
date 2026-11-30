@@ -848,6 +848,18 @@
         "references/production-baseline.md",
         "scripts/production.py"
       ]
+    },
+    {
+      "id": 127,
+      "name": "daily-idc-bookend-continuity-and-caption-guidance",
+      "prompt": "IDC 栏目包装已验收，下期应用。片头和正文、正文和尾幕别有强割裂，字幕要先告诉观众看哪里。",
+      "expected_output": "锁稿前标记两处切点，给出具体对象、引导短句、画面响应与音乐交接。保持确认稿和冻声身份，配乐用原曲窗口及独立半余弦淡变。导出片有声原速跨过两个切点，分别记录字幕指向、动作、口播清晰度和实际试听证据。",
+      "files": [
+        "SKILL.md",
+        "references/daily-editorial-workflow.md",
+        "references/audio-production.md",
+        "scripts/test_event_sound.py"
+      ]
     }
   ],
   "scope_notice": "2026-11-20: explicit v1/v2 component cases remain compatibility checks. New narrative_version=1 Blender shots are independent of old object slots/counts. Historical maintenance prompts now also apply the current per-batch open-source sync question; prior batch approval is not perpetual approval. Candidate value architecture cases 96-102 are appended after canonical review. They cover value intent, work/audience evidence separation, static-frame limits, read-only evaluation, high-priority column recognition, no total score, and version scope. Cases 103–105 cover independent story worlds, actual stage/audio consumers, and approval-to-public-fixture boundaries. Cases 113–116 cover the Daily Media Lab next-phase editorial plan, human direction-board decisions, explicit review gating, and title/interaction delivery."

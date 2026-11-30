@@ -16,6 +16,10 @@ If you want to make regular content for your project, team, or community, you ar
 
 ## See the work
 
+### IDC programme transitions · 2026-11-30
+
+The daily workflow plans the transitions into the main story and the closing sequence before locking the script. Captions direct viewers to a specific object or change visible on screen. Music tracks support source excerpts and separate half-cosine fades. [Implementation and verification](docs/progress/2026-11-30-idc-bookend-continuity.md)
+
 ### Main production and public reproduction · 2026-11-30
 
 Main uses the B voice for new narration. Public Windows CI publishes a silent, captioned two-shot fixture and checks Blender, SVG, 237 frames, two captions and full decoding. [Fixture and support matrix](examples/main-reproduction/README.md) · [Synchronization record](docs/progress/2026-11-30-main-reproduction.md)

@@ -12,6 +12,80 @@ from frozen_audio import file_hash
 
 
 class EventSoundTests(unittest.TestCase):
+    def test_music_source_window_and_four_fades_reach_the_mix(self):
+        sample_rate = 8000
+        voice = np.zeros(18 * sample_rate, dtype=np.float32)
+        voice[9 * sample_rate : 11 * sample_rate] = 0.1
+        original = np.repeat(voice[:, None], 2, axis=1)
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "music.wav"
+            track = {
+                "track_id": "opening",
+                "path": path.name,
+                "kind": "music",
+                "start": 0,
+                "duration": 9,
+                "source_start": 1.18,
+                "gain_db": 0,
+                "duck_db": 0,
+                "source_url": "original:test",
+                "license": "MIT",
+                "attribution": "synthetic audio fixture",
+                "purpose": "measure both music-to-speech transitions",
+            }
+            source = np.repeat(
+                np.linspace(0.12, 0.48, 120 * sample_rate, dtype=np.float32)[:, None],
+                2,
+                axis=1,
+            )
+            sf.write(path, source, sample_rate, subtype="FLOAT")
+            track["sha256"] = file_hash(path)
+            closing = {
+                **track,
+                "track_id": "closing",
+                "start": 11,
+                "duration": 7,
+                "source_start": 112.20,
+                "fade_in_seconds": 0.90,
+            }
+            output, receipts = add_tracks(
+                original, voice, sample_rate, [track, closing], folder
+            )
+            body = slice(9 * sample_rate, 11 * sample_rate)
+            np.testing.assert_array_equal(output[body], original[body])
+            for settings, receipt, expected_in in zip(
+                (track, closing), receipts, (8400, 7200), strict=True
+            ):
+                self.assertEqual(receipt["fade_curve"], "half_cosine")
+                self.assertEqual(receipt["fade_in_samples"], expected_in)
+                self.assertEqual(receipt["fade_out_samples"], 9600)
+                source_begin = round(settings["source_start"] * sample_rate)
+                self.assertEqual(receipt["source_start_sample"], source_begin)
+                start = settings["start"] * sample_rate
+                length = settings["duration"] * sample_rate
+                segment = output[start : start + length]
+                selected = source[source_begin : source_begin + length]
+                np.testing.assert_array_equal(segment[[0, -1]], np.zeros((2, 2)))
+                np.testing.assert_array_equal(
+                    segment[expected_in:-9600], selected[expected_in:-9600]
+                )
+                for index in (expected_in // 2, -4800):
+                    np.testing.assert_allclose(
+                        segment[index], selected[index] * 0.5, atol=0.0001
+                    )
+
+            for changes, error in (
+                ({"fade_seconds": 1}, "separate fade"),
+                ({"fade_in_seconds": 10}, "fades overlap"),
+                ({"source_start": 115}, "source is too short"),
+                ({"source_start": float("inf")}, "finite and nonnegative"),
+            ):
+                with self.subTest(changes=changes):
+                    with self.assertRaisesRegex(ValueError, error):
+                        add_tracks(
+                            original, voice, sample_rate, [{**track, **changes}], folder
+                        )
+
     def test_fractional_frame_voice_tail_is_preserved(self):
         sample_rate, samples = 24000, 196193
         voice = np.zeros(samples, dtype=np.float32)
