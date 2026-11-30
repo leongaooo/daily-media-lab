@@ -18,7 +18,7 @@
 
 ### main 统一制作与公开复现 · 2026-11-30
 
-main 与两镜复现脚本默认使用 B 版男声，经授权取得的原版参考在仓库外配置。公开 Windows CI 的 `uncle-fu-public-fixture` 使用叔傅干声，复验两镜混合画面、237 帧、两条字幕、完整解码和成片回执。[复现样例及支持矩阵](examples/main-reproduction/README.md) · [同步记录](docs/progress/2026-11-30-main-reproduction.md)
+main 的新配音只使用 B 版男声。公开 Windows CI 发布带字幕的静音两镜样例，检查 Blender、SVG、237 帧、两条字幕及完整解码。[复现样例及支持矩阵](examples/main-reproduction/README.md) · [同步记录](docs/progress/2026-11-30-main-reproduction.md)
 
 ### 精修前集中审片 · 2026-11-28
 
@@ -54,7 +54,7 @@ SVG 标注叠加 Blender 时逐像素验证透明区与原始底图，并检查�
 
 模型入口变多了，选题、核验、图片构图、缩写读法、字幕计时和音乐音量之间的空隙依然存在。我们把这些协作规则、制作脚本和交付文件放在一起，让一次调用可以成为可检查、可修改、能继续制作的作品。
 
-API Key 是一种起点，不是全部运行条件。图片生成使用兼容的 Images API；配音依赖本地 Qwen3-TTS 和 CUDA，可显式使用无需私人参考的公开内置音色，三维镜头依赖本地 Blender，字幕与合成依赖 Remotion 和 FFmpeg。已有合法最终干声和准确cue可走external_final，不安装TTS或重复处理音频。**当前版本还不能让陌生用户仅填一个 Key 就完整出片。** 公开声音的[配置与短样本](skills/news-to-video/references/public-voice.md)已接入，首装仍待验证。
+API Key 是一种起点，不是全部运行条件。图片生成使用兼容的 Images API；配音依赖本地 Qwen3-TTS 和 CUDA，使用经授权配置的 B 版参考，三维镜头依赖本地 Blender，字幕与合成依赖 Remotion 和 FFmpeg。已有合法最终干声和准确cue可走external_final，不安装TTS或重复处理音频。**当前版本还不能让陌生用户仅填一个 Key 就完整出片。** 公开声音的[B 版运行配置](skills/news-to-video/references/public-voice.md)已接入，首装仍待验证。
 
 ### 把有限的时间留给内容判断
 
@@ -100,7 +100,7 @@ IDC 日更先记录一个观众问题、一句可复述的收获、工程进展/
 
 **画面要承担叙事。** 按内容组合观察、解释和隐喻，用空间、材质、光线、摄影与动作形成联想和观看节奏；不把几个图标立起来当成三维叙事。真实素材、生成示意、原创SVG、图表与文字各按用途选择，不强制每幕生图。生成示意不冒充现场照片，准确品牌与产品外观优先用核实素材。
 
-**制作配音。** 字幕保留适合阅读的原文，`spoken` 处理缩写、数字和中文读法。main 默认使用与本机一致的 B 版男声 `b-male-v1`，原版参考须经授权在仓库外配置。公开样例明确选择可独立安装的 `qwen-uncle-fu-v1`。详见[声音配置](skills/news-to-video/references/public-voice.md)。已取得合法最终干声时可选 `external_final`，核验内容哈希、样本身份、已完成处理和准确cue，播放倍率固定1.0，跳过TTS、再变速、再降噪和分段重拼。音色和运行配置须匹配。
+**制作配音。** 字幕保留适合阅读的原文，`spoken` 处理缩写、数字和中文读法。main 默认使用与本机一致的 B 版男声 `b-male-v1`，原版参考须经授权在仓库外配置。详见[声音配置](skills/news-to-video/references/public-voice.md)。已取得合法最终干声时可选 `external_final`，核验内容哈希、样本身份、已完成处理和准确cue，播放倍率固定1.0，跳过TTS、再变速、再降噪和分段重拼。音色和运行配置须匹配。
 
 **混音让人声始终站在前面。** 按叙事选择明确曲目和进入／退出时机，允许留白；按人声活跃段RMS配平，-19dB与额外2dB避让只是初始参考，保留淡入淡出。工程会生成音乐署名。参数和解码检查不能代替耳机、手机试听。
 
@@ -116,7 +116,7 @@ IDC 日更先记录一个观众问题、一句可复述的收获、工程进展/
 
 > 使用 web3-tech-news-digest，整理最近一周对 DApp 开发者有实际影响的技术变化。给我一期分幕剧本，保留一手来源、事件状态、段落与证据映射，以及必要素材要求。先不制作媒体。
 
-> 使用 news-to-video，制作最近IDC／Web3技术资讯的一期视频。按需核验来源，持续交付一个成片；使用 main 的默认 B 版男声，或显式选择叔傅。已有确认稿或最终音频时直接保留接入。
+> 使用 news-to-video，制作最近IDC／Web3技术资讯的一期视频。按需核验来源，持续交付一个成片；使用 main 的默认 B 版男声。已有确认稿或最终音频时直接保留接入。
 
 ## 一起把下一期做好
 
@@ -137,7 +137,7 @@ IDC 日更先记录一个观众问题、一句可复述的收获、工程进展/
 
 [任务范围与验收](docs/community/README.md) · [新建Issue](https://github.com/leongaooo/daily-media-lab/issues/new/choose)
 
-公开声音：[已获认可的叔傅短样本与原速对照](examples/public-voice-smoke/README.md)。
+配音与静音样例见[运行说明](examples/main-reproduction/README.md)。
 
 ## 当前状态与许可
 

@@ -8,7 +8,7 @@
 
 1. 按主题读取IDC或Web3技能、其来源及七日台账，Web3保留专业规则、固定扫描和tracker。打开当篇原文核验，记录原始日期与事件日期、发布主体、版本／项目阶段、影响和限制；覆盖不足如实减项。
 2. 编成 [证据编辑包v1](../skills/news-to-video/references/editorial-handoff.md)：稳定package/news/paragraph/claim/evidence ID、canonical_url、topic_key、delta及引用。新口播是内部草案，定稿前可以校订，实质事实变化回查证据；已确认稿件保持内容身份。
-3. 用episode.py建立节目及回执，锁定稿件后再生成／冻结音频。main 默认 B 版男声，若选择公开叔傅，在冻结和合成时均传 `--voice qwen-uncle-fu-v1`。已有最终单声道干声用external_final与准确cue，核验hash和样本身份，倍率1.0，跳过TTS、变速、降噪及重拼。干声母版不混入音乐。
+3. 用 episode.py 建立节目及回执并锁稿。新配音使用 B 版。已有合法单声道干声可在合成后端按 external_final 接入，核验哈希、样本身份和准确 cue，按 1.0 倍播放。正式 main 同时校验基线规定的声音身份。
 4. 设计观看命题、视角、视觉母题与事实边界，组合观察、解释和隐喻。先核对对象类型及参考、制作必要的可见细节／构图候选并实际看图，把选定图的特征／比例／材质／机位消费到模型；不凭生成设计证明产品或现场。再用冻结最终音频和少量共享语义事件联合编排摄影、对象、图形、灯光与声音，先短段预演再扩完整段落和精修。不强制对象数／镜头数、逐幕生图、旁板或曲线；见[视觉导演](../skills/news-to-video/references/visual-director.md)。
 5. 按 [Blender交接v1](../skills/news-to-video/references/blender-handoff.md) 保留.blend与外链依赖，输出明确源／代理／母版身份的PNG序列。统一24fps整数全局[start,end)区间，局部帧从1开始；共享边界只帧化一次。以源、依赖、引擎、参数、色彩与每帧哈希检查恢复，缺帧和代理不能作为正式母版。
 6. 正式合成经 `production.py new` 或 `production.py revalidate`，消费已冻结口播和narrative_version=1/narrative_manifest。新作业默认继承已生效基线，已有节目可向复验入口显式提供候选与SHA-256。需同屏联动时按[项目联合导演](../skills/news-to-video/references/blender-handoff.md#项目联合导演接入)接入narrative_directing，由真实覆盖层消费事件／对象状态，必要引用线消费逐帧相机锚点；不能只交motion_plan。完整1920×1080主视觉保持原比例，公共y904—1080字幕轨独立保护，不压缩画面、不默认暗化或CSS运镜。相机变更更新源／摄影身份、帧与投影，并复查全程版面；显示变换只应用一次，旧v1/v2图解保持显式兼容。

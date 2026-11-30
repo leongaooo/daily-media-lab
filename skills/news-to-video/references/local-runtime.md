@@ -14,7 +14,7 @@ See [installation](../../../docs/GETTING_STARTED.md) for the explicit public voi
 
 Blender 4.4.3 was tested locally with EEVEE on an RTX 3060 Ti. Use scripts/blender_render.py shots.json --blender <installed executable>; the executable path is configured by the caller. GPU and fresh installation on another machine remain unverified. Source, engine and worker identities must match; do not silently switch renderer.
 
-For new public narration, explicitly select qwen-uncle-fu-v1 and follow [public voice](public-voice.md). Its separate profile, fixed weights, policy and tests are preserved. Local private b-male-v1 assets and audio are not distributed. For final narration supply a legitimately usable mono vocal, accurate cues and its actual sample/hash/processing identity; external_final never grants redistribution rights. Never place keys, weights, runtime, reference audio or private vocal samples in this repository.
+New synthesis uses the B voice with an authorized reference. See [B voice setup](public-voice.md). A frozen final vocal uses its original mono audio, hashes and measured cues. Keep reference audio, keys, weights, runtime files and private samples outside the repository.
 
 ## 作业空间治理
 

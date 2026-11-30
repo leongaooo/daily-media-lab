@@ -32,9 +32,24 @@ from voice_backend import (
     validate_voice,
 )
 from setup_runtime import setup
+from production_contract import resolve_baseline
 
 
 class VoicePolicyTests(unittest.TestCase):
+    def test_retired_uncle_fu_cannot_synthesize_or_load(self):
+        retired_id = "qwen-uncle-fu-v1"
+        with self.assertRaisesRegex(ValueError, "Only B voice"):
+            validate_voice({"voice": {"id": retired_id}})
+        with self.assertRaisesRegex(ValueError, "runtime.voice_id must be b-male-v1"):
+            load_profile({"voice_id": retired_id})
+        self.assertEqual(
+            migrate({"voice": {"id": retired_id, "speed": 1.0}})[0]["voice"],
+            {"id": "b-male-v1", "speed": 1.15},
+        )
+        voice = resolve_baseline().document["voice"]
+        self.assertEqual(voice["id"], "b-male-v1")
+        self.assertNotIn("alternatives", voice)
+
     def test_long_script_uses_bounded_processes_and_reuses_completed_audio(self):
         project = {
             "voice": {"id": "b-male-v1", "speed": 1.0},

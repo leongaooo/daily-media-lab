@@ -18,7 +18,7 @@ If you want to make regular content for your project, team, or community, you ar
 
 ### Main production and public reproduction · 2026-11-30
 
-Main and the two-shot reproduction script default to the B voice (`b-male-v1`) with an authorized reference configured outside the repository. Public Windows CI publishes `uncle-fu-public-fixture`, which uses the published Uncle Fu recording and checks 237 frames, two captions, full decoding, and the production receipt. [Fixture and support matrix](examples/main-reproduction/README.md) · [Synchronization record](docs/progress/2026-11-30-main-reproduction.md)
+Main uses the B voice for new narration. Public Windows CI publishes a silent, captioned two-shot fixture and checks Blender, SVG, 237 frames, two captions and full decoding. [Fixture and support matrix](examples/main-reproduction/README.md) · [Synchronization record](docs/progress/2026-11-30-main-reproduction.md)
 
 ### Key-scene review before refinement · 2026-11-28
 
@@ -87,7 +87,7 @@ Music: “Voice Over Under” by Kevin MacLeod, [source](https://incompetech.com
 
 **Technical work needs a way to be understood.** A repository URL rarely explains who a project helps or why an engineering decision matters. We want maintainers and small teams to communicate their work clearly. We do not promise reach, growth, or commercial results.
 
-**An API key is a starting point, not a production workflow.** Research, image composition, pronunciation, caption timing and music levels still need to fit together. Here, the instructions, scripts and intermediate artifacts live together so a generation can become something inspectable and editable. Today, a key alone is insufficient: image generation uses a compatible Images API, narration requires local Qwen3-TTS and CUDA, with an explicitly selectable public built-in speaker that needs no private recording, Blender creates narrative shots, and Remotion plus FFmpeg compose the result. A licensed final dry vocal with accurate cues can use external_final without TTS or repeated voice processing.
+**An API key is a starting point, not a production workflow.** Research, image composition, pronunciation, caption timing and music levels still need to fit together. Here, the instructions, scripts and intermediate artifacts live together so a generation can become something inspectable and editable. Today, a key alone is insufficient: image generation uses a compatible Images API, narration requires local Qwen3-TTS and CUDA with an authorized B reference, Blender creates narrative shots, and Remotion plus FFmpeg compose the result. A licensed final dry vocal with accurate cues can use external_final without TTS or repeated voice processing.
 
 **Limited time belongs with editorial judgment.** Reusable assets and readable configuration can reduce repeated tool work. Creators should have more time to ask whether a claim is true, whether it matters, and whether the explanation is understandable. Failures should leave useful intermediate results and a clear reason.
 
@@ -127,7 +127,7 @@ The format remains 1920×1080 at 24fps with a fixed y904—1080 caption rail. Fu
 
 **Visuals should tell the story.** Combine observation, explanation and metaphor through space, materials, light, camera and motion. Extruding icons is not a substitute for narrative direction. Use verified materials, generated illustrations, SVGs, charts or text where they serve the content, without an image quota. Generated illustrations are never evidence of a real deployment or event.
 
-**Narration needs more than readable text.** Main defaults to `b-male-v1` with an authorized original reference. Public synthesis examples explicitly choose `qwen-uncle-fu-v1` with its [separate setup](skills/news-to-video/references/public-voice.md). Licensed final dry vocals can use `external_final`: verify the hash, sample metadata, completed processing identity and accurate cues, keep playback at 1.0, and skip TTS, tempo/noise processing and segment restitching. Each voice requires its matching runtime.
+**Narration needs more than readable text.** Main defaults to `b-male-v1` with an authorized original reference. Follow the [B voice setup](skills/news-to-video/references/public-voice.md). Licensed final dry vocals can use `external_final`: verify the hash, sample metadata, completed processing identity and accurate cues, keep playback at 1.0, and skip TTS, tempo/noise processing and segment restitching.
 
 **Mixing should protect speech.** Select a track and its entry/exit for the story, including silence. Speech-active RMS balance, an initial -19dB relative level and 2dB ducking are starting points; fades, attribution and actual listening still matter.
 
@@ -143,7 +143,7 @@ Example request:
 
 > Use web3-tech-news-digest to prepare one episode about recent changes that matter to DApp developers. Keep primary sources, deployment states, paragraph/evidence IDs and necessary material constraints. Do not produce media yet.
 
-> Use news-to-video to research and produce one recent IDC/Web3 episode. Continue to a finished video using the default B voice or explicitly selecting Uncle Fu. Preserve confirmed scripts or final vocals when supplied.
+> Use news-to-video to research and produce one recent IDC/Web3 episode. Continue to a finished video using the B voice. Preserve confirmed scripts or final vocals when supplied.
 
 ## Build the next episode with us
 
@@ -163,7 +163,7 @@ Start with one bounded task; reading examples, caption feedback and SVG work nee
 
 [Scopes and acceptance](docs/community/README.md) · [New issue](https://github.com/leongaooo/daily-media-lab/issues/new/choose)
 
-Public built-in voice: [accepted Uncle Fu sample and native-speed comparison](examples/public-voice-smoke/README.md).
+See [B narration and the silent fixture](examples/main-reproduction/README.md).
 
 ## Status and licensing
 

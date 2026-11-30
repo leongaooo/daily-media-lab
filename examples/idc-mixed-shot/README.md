@@ -10,7 +10,7 @@
 
 ## 在已有运行环境中复现
 
-先配置[公开声音运行环境](../../skills/news-to-video/references/public-voice.md)。使用 Windows 上可访问的 Blender 4.4.3、安装了中文字体的本地 Chromium 或 Edge，以及渲染 Python 环境中的 Playwright。下面的命令使用 PowerShell。将工作目录设为新建的空目录，并预留至少 2 GiB。两份 MP4 与 SRT 写到单独交付目录。
+先配置[B 版运行环境](../../skills/news-to-video/references/public-voice.md)。使用 Windows 上可访问的 Blender 4.4.3、安装了中文字体的本地 Chromium 或 Edge，以及渲染 Python 环境中的 Playwright。下面的命令使用 PowerShell。将工作目录设为新建的空目录，并预留至少 2 GiB。两份 MP4 与 SRT 写到单独交付目录。
 
 ```powershell
 $repo = (Resolve-Path '.').Path
@@ -40,7 +40,7 @@ Copy-Item "$scripts/mixed_shot.py" "$job/source/mixed_shot.py"
 & $py "$job/source/verify.py" $job --probe $profile.ffprobe --browser $browser --output "$job/deliverables"
 ```
 
-按顺序运行，任一步非零退出时先处理该步。`freeze.py` 以公开音色 `qwen-uncle-fu-v1` 实测句长。`prepare.py` 由句级 cue 生成整数帧边界。`blackbird.py` 由该边界生成可编辑 Blender 场景、三维帧及实际机位投影。`visuals.py` 经混合分镜入口生成可编辑 SVG、二维帧和三维标注层，实测透明像素、字幕轨隔离和进场动作窗口。两版共用同一个项目及已封存画面母版，经正式 Remotion 合成。带声版烧录字幕并交 SRT，静音版关闭口播字幕并从 MP4 移除音轨。检查读取编码文件并将记录写入 `review/encoded-checks.json`。
+按顺序运行，任一步非零退出时先处理该步。`freeze.py` 以 `b-male-v1` 实测句长。`prepare.py` 由句级 cue 生成整数帧边界。`blackbird.py` 由该边界生成可编辑 Blender 场景、三维帧及实际机位投影。`visuals.py` 经混合分镜入口生成可编辑 SVG、二维帧和三维标注层，实测透明像素、字幕轨隔离和进场动作窗口。两版共用同一个项目及已封存画面母版，经正式 Remotion 合成。带声版烧录字幕并交 SRT，静音版关闭口播字幕并从 MP4 移除音轨。检查读取编码文件并将记录写入 `review/encoded-checks.json`。
 
 公开运行会按实测口播重新确定时长。技术与感知证据见[制作记录](../../docs/progress/2026-11-27-idc-mixed-shot-validation.md)。
 

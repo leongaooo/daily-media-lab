@@ -14,7 +14,7 @@
 
 ## EXP-02-01 · 中文读法
 
-入口：`examples/public-voice-smoke/project.json`、`skills/news-to-video/references/project-format.md`。在 `examples/pronunciation/` 新增README与 `samples.json`，至少10组 `id/text/spoken/reason`。覆盖 API、Web3、v1.2.3、12.5%、2026年11月11日及整数、小数、混读；保持原数字含义，说明读法选择。用 `python -m json.tool` 检查JSON。不要求合成，不改后端、默认音色或全局词典；未试听不写“试听通过”。
+入口为 `skills/news-to-video/references/project-format.md`。在 `examples/pronunciation/` 新增 README 与 `samples.json`，至少 10 组 `id/text/spoken/reason`。覆盖 API、Web3、v1.2.3、12.5%、日期、整数和小数，保持原意并说明读法。用 `python -m json.tool` 检查 JSON。
 
 ## REP-04-01 · 自动回归
 
@@ -26,10 +26,10 @@
 
 ## REP-02-01 · 新机器复现
 
-入口：[开始使用](../GETTING_STARTED.md)、[公开声音](../../skills/news-to-video/references/public-voice.md)和Editorial运行说明。使用另一台Windows/NVIDIA机器、新建Python环境与独立缓存，从安装到公开短片。模型约2.5GB，现有实现要求CUDA，维护者仅验证RTX3060Ti 8GB；不保证其他显存规格。记录OS、GPU/显存、驱动、Python、torch/CUDA、Node、Remotion、FFprobe、commit、完整命令、失败与修复。提交 `docs/reproduction/` 脱敏记录、validation、字幕覆盖和解码结果；实际试听则注明设备。失败记录也欢迎。不提交模型/字体/浏览器/runtime/profile或私人日志。不把单机成功扩展为所有平台支持，也不代替REP-02完整安装锁与教程验收。
+按[开始使用](../GETTING_STARTED.md)和[两镜样例](../../examples/main-reproduction/README.md)在另一台 Windows 机器上从安装跑到静音字幕产物。有授权参考时，可额外按 [B 版声音配置](../../skills/news-to-video/references/public-voice.md)记录 NVIDIA/CUDA、模型、语速和带声结果。提交脱敏环境、验证和失败记录。
 
 ## EXP-01-01 · 原创SVG
 
-入口：公开声音project中的三节点、[SVG规范](../../skills/news-to-video/references/svg-standard.md)、`assets/svg-examples/review.svg` 与 `scripts/svg_to_png.py --help`（均位于制作技能目录）。新增 `examples/public-voice-smoke/diagrams/voice-timeline.svg`，720×480，仅表达“公开内置音色→实测语音→连续字幕”。使用支持的基础元素，无外链字体/图片；不改默认构图。交付SVG、PNG、转换报告、命令、字体来源、前后图和设计理由；文字完整可读。关系依据为当前project及render.py，不增加“自动逐字对齐”等无证据能力。素材必须有权公开；无需GPU或生图API，维护者可协助入片检查。
+按[SVG 规范](../../skills/news-to-video/references/svg-standard.md)和 `scripts/svg_to_png.py --help` 绘制“冻结干声 → 实测句级 cue → 连续字幕”。交付 SVG、PNG、转换报告、命令及字体来源。使用有公开许可的素材。
 
 [贡献规范](../../CONTRIBUTING.md) · [新建Issue](https://github.com/leongaooo/daily-media-lab/issues/new/choose)

@@ -7,7 +7,7 @@
 - evidence.json：v1领域编辑包，包含新闻／主张／证据／段落ID和清楚的合成身份；只能检验结构与引用，不能当作事实核验。
 - episode-request.json：可移植节目输入说明，不是已完成episode回执。真正episode.json含当前工作区实际文件身份，按下方命令在outputs内创建，不能提交作者绝对路径或伪造完成哈希。
 - paragraphs.json：内部新稿输入，保留claim_ids；可在editorial_locked前编辑。已有确认稿不应用本例的可改稿规则。
-- project.json：显式选择公开qwen-uncle-fu-v1的旧图解兼容最小项目，音乐关闭；没有运行输出。它用于说明节目到媒体输入映射，不冒充完整Blender示例，也不包含假母版／伪cue。
+- project.json 使用 B 版的旧图解项目格式，音乐关闭。示例仅演示节目输入字段。
 
 ## 只检查结构与编排
 
@@ -38,7 +38,7 @@ python './skills/news-to-video/scripts/render.py' './examples/three-media-minima
   --runtime '<your-public-voice-runtime.json>' --output './outputs/three-media-minimal-media'
 ```
 
-运行环境按 [公开声音配置](../../skills/news-to-video/references/public-voice.md) 独立setup。project显式qwen-uncle-fu-v1，不能被默认B声替换；匹配失败停止，绝不寻找或提交私人参考。需要真实新闻时先替换合成证据、核验来源及日期，不把这段文案当真实采编示例。格式校验不等于声音好听、完整解码或新机器安装通过。
+按[B 版声音配置](../../skills/news-to-video/references/public-voice.md)准备授权参考。需要做公开的纯画面检查时，运行[两镜静音样例](../main-reproduction/README.md)。
 
 ## 实跑作业预检
 

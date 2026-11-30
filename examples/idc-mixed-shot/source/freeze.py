@@ -1,4 +1,4 @@
-"""Freeze the explicitly selected public narration into measured cues and PCM."""
+"""Freeze the configured B narration into measured cues and PCM."""
 
 import argparse
 import json
@@ -17,8 +17,8 @@ def main():
     from voice_backend import validate_voice
 
     project = json.loads((args.job / "narration.json").read_text(encoding="utf-8"))
-    if project["voice"]["id"] != "qwen-uncle-fu-v1":
-        raise ValueError("This example requires the public voice profile")
+    if project["voice"]["id"] != "b-male-v1":
+        raise ValueError("This example requires the authorized B voice profile")
     runtime = json.loads(args.runtime.read_text(encoding="utf-8-sig"))
     validate_voice(project)
     audio = args.job / "audio"
@@ -32,7 +32,7 @@ def main():
         encoding="utf-8",
     )
     print(
-        f"Frozen public narration: {duration:.3f} seconds, {sample_rate} Hz, {len(cues)} cues"
+        f"Frozen B narration: {duration:.3f} seconds, {sample_rate} Hz, {len(cues)} cues"
     )
 
 

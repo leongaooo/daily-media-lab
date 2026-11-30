@@ -1,11 +1,10 @@
-"""Rebuild the IDC fixture with default B narration or opt-in public frozen audio."""
+"""Rebuild the IDC fixture with B narration or a silent captioned CI timeline."""
 
 import argparse
 import json
 import os
 from pathlib import Path
 import platform
-import shutil
 import subprocess
 import sys
 
@@ -27,8 +26,15 @@ from narrative_media import seal
 from production_contract import resolve_baseline
 from svg_to_png import rasterize
 
-VOICE = REPO / "examples/public-voice-smoke"
-PUBLIC_VOICE = "qwen-uncle-fu-v1"
+SEGMENTS = [
+    {"text": "这是制作流程的复现样本。"},
+    {"text": "字幕按实际语音长度生成，并与画面的两个阶段对齐。"},
+]
+SILENT_SEGMENTS = [
+    {"text": "这是制作流程的复现样本。"},
+    {"text": "固定时间线检查两个阶段的画面与字幕。"},
+]
+SILENT_RANGES = ((0, 80), (80, 237))
 EPISODE_ID = "public-main-reproduction"
 EVIDENCE_ID = "fixture-e1"
 CLAIM_ID = "fixture-c1"
@@ -155,30 +161,25 @@ def prepare_editorial(job, segments):
     return [{"id": EVIDENCE_ID, "url": evidence["url"], "title": item["title"]}]
 
 
-def prepare_public_audio(job):
+def prepare_silent_audio(job):
+    """Supply a silent timeline to exercise the real caption renderer on CI."""
     audio = job / "audio"
     audio.mkdir()
-    fixture_name = "voice-speed-1.15.wav"
     wave = audio / "voice.wav"
-    shutil.copyfile(VOICE / fixture_name, wave)
-    published = read_json(VOICE / "verification.json")["files"][fixture_name]
-    if file_identity(wave)["sha256"] != published["sha256"]:
-        raise ValueError("Frozen public WAV changed relative to its published identity")
-    cues = read_json(VOICE / "timeline.json")
-    info = soundfile.info(wave)
-    audio_identity = {
-        "sha256": published["sha256"],
-        "sample_rate": info.samplerate,
-        "samples": info.frames,
-        "channels": info.channels,
-        "processing_identity": read_json(VOICE / "validation.json")["model_sha256"],
-    }
-    atomic_json(
-        audio / "freeze-receipt.json", {**audio_identity, "cue_count": len(cues)}
-    )
+    sample_rate = 24000
+    samples = SILENT_RANGES[-1][1] * (sample_rate // 24)
+    soundfile.write(wave, np.zeros(samples, dtype=np.int16), sample_rate)
+    cues = [
+        {"scene": 0, "text": segment["text"], "start": start / 24, "end": end / 24}
+        for segment, (start, end) in zip(SILENT_SEGMENTS, SILENT_RANGES, strict=True)
+    ]
     atomic_json(audio / "cues.json", cues)
     return cues, {
-        **audio_identity,
+        "sha256": file_identity(wave)["sha256"],
+        "sample_rate": sample_rate,
+        "samples": samples,
+        "channels": 1,
+        "processing_identity": {"kind": "silent_caption_test"},
         "mode": "external_final",
         "path": "audio/voice.wav",
         "cues": "audio/cues.json",
@@ -290,7 +291,7 @@ def make_shots(job, blender, font, cues):
     return shots, choices
 
 
-def play(browser, video):
+def play(browser, video, *, silent=False):
     # File-origin playback exercises the actual encoded AVC/AAC streams.
     with sync_playwright() as playwright:
         instance = playwright.chromium.launch(
@@ -301,7 +302,7 @@ def play(browser, video):
         page = instance.new_page()
         page.goto(video.parent.joinpath("player.html").as_uri())
         result = page.evaluate(
-            """async (name) => {
+            """async ({name, silent}) => {
                 const video = document.querySelector('video');
                 const events = [];
                 let updates = 0;
@@ -309,22 +310,30 @@ def play(browser, video):
                 for (const event of ['seeking', 'error']) {
                     video.addEventListener(event, () => events.push([event, video.currentTime]));
                 }
+                video.muted = silent;
                 video.src = name;
-                await video.play();
-                await new Promise((resolve, reject) => {
+                const finished = new Promise((resolve, reject) => {
                     video.onended = resolve;
                     video.onerror = () => reject(video.error);
-                    setTimeout(() => reject('Playback timed out'), 45000);
+                    setTimeout(() => reject(
+                        `Playback timed out at ${video.currentTime} / ${video.duration}`
+                    ), 45000);
                 });
+                await Promise.all([video.play(), finished]);
                 const quality = video.getVideoPlaybackQuality();
                 return {ended: video.ended, rate: video.playbackRate, muted: video.muted,
                         decodedFrames: quality.totalVideoFrames, droppedFrames: quality.droppedVideoFrames,
                         audioBytes: video.webkitAudioDecodedByteCount, events, updates};
             }""",
-            video.name,
+            {"name": video.name, "silent": silent},
         )
         instance.close()
-    if not result["ended"] or result["droppedFrames"] or not result["audioBytes"]:
+    if (
+        not result["ended"]
+        or result["droppedFrames"]
+        or result["muted"] != silent
+        or (not silent and not result["audioBytes"])
+    ):
         raise ValueError(
             f"Playback did not reach the end with every frame and audio: {result}"
         )
@@ -335,7 +344,7 @@ def play(browser, video):
     }
 
 
-def inspect(output, job, shots, cues, ffprobe, fixed_audio):
+def inspect(output, job, shots, cues, ffprobe, silent):
     video = output / "video.mp4"
     probe = json.loads(
         call(
@@ -374,11 +383,25 @@ def inspect(output, job, shots, cues, ffprobe, fixed_audio):
     ):
         raise ValueError("Delivery dry voice differs from the frozen WAV")
     subtitles = (output / "captions.srt").read_text(encoding="utf-8-sig").strip()
-    if fixed_audio and [(s["start_frame"], s["end_frame"]) for s in shots] != [
-        (0, 80),
-        (80, 237),
-    ]:
-        raise ValueError("Public frozen cue boundaries changed")
+    if silent:
+        ranges = tuple((shot["start_frame"], shot["end_frame"]) for shot in shots)
+        if ranges != SILENT_RANGES:
+            raise ValueError("Silent caption test boundaries changed")
+        pcm = call(
+            FFMPEG,
+            "-v",
+            "error",
+            "-i",
+            video,
+            "-map",
+            "0:a:0",
+            "-f",
+            "s16le",
+            "-",
+            capture=True,
+        )
+        if not pcm or np.frombuffer(pcm, dtype="<i2").any():
+            raise ValueError("Expected a silent encoded audio track")
 
     def stamp(frame):
         seconds, milliseconds = divmod(round(frame * 1000 / 24), 1000)
@@ -449,17 +472,9 @@ def inspect(output, job, shots, cues, ffprobe, fixed_audio):
 
 def run(args):
     baseline = resolve_baseline()
-    default_voice = baseline.narration()["id"]
+    default_voice = baseline.document["voice"]["id"]
     if default_voice != "b-male-v1":
         raise ValueError("The active baseline must default to B voice")
-    fixed_audio = args.voice == PUBLIC_VOICE
-    if not fixed_audio and args.runtime is None:
-        raise ValueError(
-            "Default B narration requires --runtime with the authorized B reference"
-        )
-    if fixed_audio and args.runtime is not None:
-        raise ValueError("The fixed public audio already includes its frozen narration")
-    expected_voice = PUBLIC_VOICE if fixed_audio else default_voice
     job = args.job.resolve()
     job.mkdir(parents=True, exist_ok=False)
     runtime = job / "runtime.json"
@@ -472,17 +487,10 @@ def run(args):
         },
     )
     os.environ["NEWS_TO_VIDEO_BROWSER"] = str(args.browser)
-    scenes = read_json(VOICE / "project.json")["scenes"]
-    if not fixed_audio:
-        # The public sample describes a voice that uses no private reference.
-        # Keep the same two-shot structure with wording valid for B synthesis.
-        scenes[0]["segments"] = [
-            {"text": "这是制作流程的复现样本。"},
-            {"text": "字幕按实际语音长度生成，并与画面的两个阶段对齐。"},
-        ]
+    scenes = [{"segments": SILENT_SEGMENTS if args.silent else SEGMENTS}]
     sources = prepare_editorial(job, scenes[0]["segments"])
-    if fixed_audio:
-        cues, voice = prepare_public_audio(job)
+    if args.silent:
+        cues, voice = prepare_silent_audio(job)
     else:
         narration = job / "narration.json"
         atomic_json(narration, {"title": "制作流程复现", "scenes": scenes})
@@ -499,8 +507,8 @@ def run(args):
         )
         cues = read_json(job / "audio/cues.json")
         voice = read_json(job / "audio/voice-config.json")
-    if voice["processing_identity"]["voice_id"] != expected_voice:
-        raise ValueError(f"Frozen audio does not use {expected_voice}")
+        if voice["processing_identity"]["voice_id"] != default_voice:
+            raise ValueError(f"Frozen audio does not use {default_voice}")
     shots, choices = make_shots(job, args.blender, args.font, cues)
     preview_project = job / "preview-project.json"
     project = {
@@ -516,7 +524,7 @@ def run(args):
     }
     atomic_json(preview_project, project)
     script("check_runtime", "--runtime", runtime, "--project", preview_project)
-    preview = job / "preview"
+    preview = job / ("delivery" if args.silent else "preview")
     script(
         "render",
         preview_project,
@@ -526,13 +534,33 @@ def run(args):
         "--runtime",
         runtime,
     )
-    preview_metrics = inspect(preview, job, shots, cues, args.ffprobe, fixed_audio)
+    preview_metrics = inspect(preview, job, shots, cues, args.ffprobe, args.silent)
     (preview / "player.html").write_text("<video></video>", encoding="utf-8")
     video = preview / "video.mp4"
-    playback = play(args.browser, video)
+    playback = play(args.browser, video, silent=args.silent)
     atomic_json(preview / "playback.json", playback)
-    motion = read_json(preview / "motion-report.json")
     wave = file_identity(job / "audio/voice.wav")
+    if args.silent:
+        atomic_json(
+            job / "reproduction.json",
+            {
+                "commit": call("git", "-C", REPO, "rev-parse", "HEAD", capture=True)
+                .decode()
+                .strip(),
+                "baseline": baseline.identity(),
+                "default_voice": default_voice,
+                "fixture_voice": None,
+                "mode": "silent_caption_test",
+                "frames": shots[-1]["end_frame"],
+                "cues": len(cues),
+                "full_decode": True,
+                "frame_metrics": preview_metrics,
+                "playback": playback,
+            },
+        )
+        return
+
+    motion = read_json(preview / "motion-report.json")
     atomic_json(
         job / "animatic-review.json",
         {
@@ -581,7 +609,6 @@ def run(args):
     project_path = job / "project.json"
     atomic_json(project_path, project)
     output = job / "delivery"
-    voice_option = ("--voice", PUBLIC_VOICE) if fixed_audio else ()
     script(
         "production",
         "new",
@@ -593,14 +620,13 @@ def run(args):
         output,
         "--runtime",
         runtime,
-        *voice_option,
     )
-    final_metrics = inspect(output, job, shots, cues, args.ffprobe, fixed_audio)
+    final_metrics = inspect(output, job, shots, cues, args.ffprobe, silent=False)
     receipt = read_json(output / "production-receipt.json")
     if (
         receipt["production_track"] != "main"
         or receipt["baseline"] != baseline.identity()
-        or receipt["selected_voice"] != expected_voice
+        or receipt["selected_voice"] != default_voice
     ):
         raise ValueError(
             "Delivery differs from the active main baseline or requested voice"
@@ -641,9 +667,10 @@ def run(args):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--runtime", type=lambda value: Path(value).resolve())
-    parser.add_argument(
-        "--voice", choices=[PUBLIC_VOICE], help="Use the published fixed WAV"
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--runtime", type=lambda value: Path(value).resolve())
+    mode.add_argument(
+        "--silent", action="store_true", help="Run the public caption test"
     )
     for argument in ("job", "blender", "font", "ffprobe", "remotion", "browser"):
         parser.add_argument(

@@ -22,9 +22,7 @@ License: https://creativecommons.org/licenses/by/4.0/
 
 ## 公开内置声音（REP-01）
 
-`qwen-uncle-fu-v1` 使用 [Qwen3-TTS-12Hz-0.6B-CustomVoice](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice) 官方内置 Uncle_Fu，模型卡声明 Apache-2.0。固定 revision、下载文件哈希和推理参数见 [public-voice-policy.json](skills/news-to-video/assets/public-voice-policy.json)；[来源快照](skills/news-to-video/assets/voice-evidence/sources.json)及[上游 Apache 许可证](skills/news-to-video/assets/voice-evidence/Qwen3-TTS-LICENSE.txt)保留用于审阅。模型权重另行下载，没有纳入本仓库。
-
-[公开声音短样本](examples/public-voice-smoke/README.md)使用本仓库自写测试文案，经内置音色合成、变速、轻度降噪与限峰，无参考录音、私人声音或音乐。声音文件是合成输出，不能把模型许可描述为真人录音授权书；人耳认可另行记录，不把私人 B 声的认可套用到该样本。
+已退役的叔傅样例及其模型、声音文件和 Apache-2.0 许可见[历史版本的第三方声明](https://github.com/leongaooo/daily-media-lab/blob/80fbfc1320e3d80b93ea803ab25323e7858716fa/THIRD_PARTY_NOTICES.md)。当前公开 CI 的静音音轨由样例脚本生成。
 
 ## 图片与样片
 

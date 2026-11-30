@@ -29,7 +29,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("job", type=Path)
     parser.add_argument("--manifest", action="store_true")
-    parser.add_argument("--voice-id", default="qwen-uncle-fu-v1")
+    parser.add_argument("--voice-id", default="b-male-v1")
     parser.add_argument("--tempo", type=float, default=1.15)
     args = parser.parse_args()
     job = args.job

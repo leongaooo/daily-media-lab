@@ -39,7 +39,7 @@ $runtime = '<render-only-runtime.json>'
   --runtime $runtime --output "$output/delivery"
 ```
 
-runtime放仓库外，仅含可读字体 `font`、固定依赖目录 `remotion_install`、`ffprobe` 等渲染路径，不填 `tts_python`、`voice_profile`、私人参考或图片配置。中文字体供合成层使用，Blender几何没有字体依赖。始终给check_runtime传 `--project`，省略会走默认TTS检测。音乐显式off，无独立声轨；静音仅用于这条技术支路，不当作真正口播或公开声音认可样本。真实公开新配音另显式选[公开声音](../../skills/news-to-video/references/public-voice.md)，合法最终干声仍按[冻结入口](../../skills/news-to-video/references/blender-handoff.md#冻结最终口播)处理。
+静音示例的 runtime 只需要 `font`、`remotion_install` 和 `ffprobe` 等渲染路径。预检时给 `check_runtime.py` 传入 `--project`。新配音使用[授权 B 版配置](../../skills/news-to-video/references/public-voice.md)，已有合法干声按[冻结入口](../../skills/news-to-video/references/blender-handoff.md#冻结最终口播)处理。
 
 母版是完整1920×1080、24fps、24张不透明PNG；主视觉不压缩到904高，y904—1080由公共字幕轨独立覆盖。源脚本逐帧检查占位物与锚点留在左侧，不借整体缩图给板面让位；图板使用当前消费者的真实字体边界门。
 

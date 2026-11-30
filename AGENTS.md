@@ -28,7 +28,7 @@
 - 私人声音仍无公开授权，禁止为了展示而提交有声样片。新素材逐项记录来源、许可和分发范围。
 - GitHub 页面、远程 ref 与预览需要实际检查后再报告成功；不创建新凭据或削弱安全设置来绕过登录问题。
 - `skills/` 是公开导出副本；canonical维护源与同步目标由维护者配置，不能据此反向改写其私人配置或治理规则。
-- main 的新配音默认 `b-male-v1`，仅接受匹配的授权参考和运行配置。公开样例显式选择 `qwen-uncle-fu-v1` 或合法冻结干声。保留声音策略、安装入口、身份校验与专有测试。正式制作的音色选择须与运行配置及冻结回执匹配。
+- main 的新配音使用 `b-male-v1` 和匹配的授权参考。公开 CI 使用静音字幕样例。正式制作的音色选择须与运行配置及冻结回执匹配。
 - `.blend`、贴图、声音、字幕及母版各自核验来源与分发权限；技术通过、视觉被拒绝、返修、试听与用户认可分别保留。被用户拒绝的样片不能成为质量基准，也不因可播放而标为已认可。
 
 ## 实现与验证入口
@@ -37,7 +37,7 @@
 - 来源与采用：`news/`的领域来源、独立ledger与Web3 tracker。内部包、草案、冻结稿不提前采用；已有台账／tracker不因同步重置，缺表头只能在核实空模板时定向补齐，不能覆盖用户历史。
 - 编排：[editorial-handoff](skills/news-to-video/references/editorial-handoff.md)与`skills/news-to-video/scripts/episode.py`。新稿可编辑至锁定；确认稿受内容身份保护。阶段与实际交付分开，复核绑定实际合成输入；台账先写而回执失败时幂等恢复，混合领域逐侧提交。
 - 三维与音频：[Blender交接](skills/news-to-video/references/blender-handoff.md)。真实`.blend`与依赖→`blender_render.py`→母版核验→`check_runtime.py --project`→`render.py`。完整镜头采用独立narrative_version=1，旧v1/v2图解兼容；冻结最终音频跳过TTS／再变速／再降噪／重拼。没有TTS的环境不要调用省略--project的默认声音检查。
-- 示例：[最小合成输入](examples/three-media-minimal/README.md)、[公开声音短样本](examples/public-voice-smoke/README.md)与历史`examples/web3-daily/`。最小JSON不是真实新闻成片，旧私声样例不能充当公开声音复现。展示：`previews/`；发布记录：`docs/RELEASE_PREPARATION.md`。
+- 示例包括[最小合成输入](examples/three-media-minimal/README.md)、[两镜复现](examples/main-reproduction/README.md)与历史 `examples/web3-daily/`。展示见 `previews/`，发布记录见 `docs/RELEASE_PREPARATION.md`。
 - 制作回归：在 `skills/news-to-video` 执行 `python -m unittest discover -s scripts -p 'test_*.py'`。
 - 媒体同步按[公开 main 样例](examples/main-reproduction/README.md)从干净检出复跑，记录提交、环境、公开声音分支和实际媒体证据。
 - 文档检查本地链接、任务依赖、状态证据和 `git diff --check`；媒体改动再按范围验证解码、视觉与试听。

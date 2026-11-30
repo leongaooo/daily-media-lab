@@ -1,6 +1,6 @@
 # 公开声音、最终口播与免费音乐池
 
-main 默认使用 B 版男声。需使用独立公开音色时，显式选择 `qwen-uncle-fu-v1` 及其运行配置。见[声音配置](public-voice.md)。已有最终干声优先走 [external_final冻结入口](blender-handoff.md#冻结最终口播)：验证字节及采样身份，播放倍率1.0，真正跳过TTS/变速/降噪/重拼。B 版参考须经授权在仓库外配置。声音技术检查、连续带声观看、耳机/普通扬声器试听与用户认可分别报告。
+新配音使用 B 版男声。授权参考在仓库外配置，见[声音配置](public-voice.md)。[external_final 冻结入口](blender-handoff.md#冻结最终口播)核对现有干声的字节、样本和 cue，按 1.0 倍合成。声音技术检查、连续观看、人工试听与用户认可分别记录。
 
 ## 与镜头和图形一起预演
 
@@ -14,7 +14,7 @@ main 默认使用 B 版男声。需使用独立公开音色时，显式选择 `q
 
 ## 默认 B 版男声
 
-- 正式入口省略 `--voice` 时使用 `b-male-v1`。叔傅样例显式设置音色，对应的参考、模型和运行配置校验独立执行。B 版是分离后人声参考驱动的本地 Qwen3-TTS 1.7B Base 推理，不是训练独立模型。
+- B 版通过授权参考驱动本地 Qwen3-TTS 1.7B Base 推理。默认倍率 1.15。
 - 声音策略位于 `assets/voice-policy.json`，固定参考音频/文字哈希及已认可的采样设置。运行时私有参考保存在技能外，不能把客户声音打包进通用技能。
 - 渲染解释器和 Qwen 解释器分离。运行适配器中的 `tts_python`、`voice_profile` 指向本地环境及私有配置；模型版本与权重哈希由 `assets/runtime-lock.json` 固定。
 - 旧 Kokoro/A 版/SAPI/其他本地声音/云端都不是备用选项。旧项目或运行环境不匹配时明确失败，修复 B 后端；不能以“保证出片”为由换声。
@@ -27,7 +27,7 @@ main 默认使用 B 版男声。需使用独立公开音色时，显式选择 `q
 
 ```json
 {
-  "voice": {"id":"qwen-uncle-fu-v1","speed":1.15},
+  "voice": {"id":"b-male-v1","speed":1.15},
   "music": {"mode":"pool","track_id":"inspired","selection_reason":"精密工业观察的克制铺底","relative_db":-19.0,"duck_db":2}
 }
 ```

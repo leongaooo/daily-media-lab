@@ -70,4 +70,4 @@ $ffmpeg = & $renderPython -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ff
 
 使用者应记录自己实际版本、命令、完整解码／帧数、输入／母版身份、音频字节保留、抽帧和颜色比较结果；运行命令失败不能写成成功。本机同方法的实际记录由 [本批进度](../../docs/progress/2026-11-20-three-media-blender.md) 维护，不能自动等同于这份公开示例在新机器上通过。
 
-一秒静音静态卡不证明真实新闻采编、三维叙事质量、完整口播听感、用户视觉认可或独立新机器安装，也不能替代15—30秒代表片段与真实整期。被用户拒绝的叙事画面仍须返修，不能借校色或技术播放通过升级为认可。公开有声制作另显式选择 [qwen-uncle-fu-v1](../../skills/news-to-video/references/public-voice.md)，或提供有合法使用依据的真正最终干声；本例的静音不可伪装成人声样本。
+带声制作使用[授权 B 版配置](../../skills/news-to-video/references/public-voice.md)，也可将已有合法干声接入合成后端。

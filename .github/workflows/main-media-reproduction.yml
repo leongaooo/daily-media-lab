@@ -49,7 +49,7 @@ jobs:
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
           }
 
-      - name: Rebuild the public fixture with published Uncle Fu audio
+      - name: Rebuild the silent picture and caption fixture
         run: |
           $fixture = "$env:RUNNER_TEMP/main-reproduction"
           python examples/main-reproduction/run.py --job $fixture `
@@ -58,25 +58,24 @@ jobs:
             --ffprobe (Get-Command ffprobe.exe).Source `
             --remotion "$env:RUNNER_TEMP/remotion" `
             --browser "$env:ProgramFiles/Google/Chrome/Application/chrome.exe" `
-            --voice qwen-uncle-fu-v1
+            --silent
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $report = Get-Content -Raw "$fixture/reproduction.json" | ConvertFrom-Json
-          if ($report.default_voice -ne 'b-male-v1' -or $report.fixture_voice -ne 'qwen-uncle-fu-v1') {
-            throw 'Production default or actual public fixture voice differs from the workflow contract'
+          if ($report.default_voice -ne 'b-male-v1' -or $null -ne $report.fixture_voice -or $report.mode -ne 'silent_caption_test') {
+            throw 'Expected the B default and a silent caption test'
           }
           @(
-            '### Public media fixture'
-            'Actual narration: `qwen-uncle-fu-v1` (Uncle Fu, published frozen WAV).'
-            'B-voice check: active default configuration only.'
+            '### Silent picture and caption fixture'
+            'This run verifies the image, subtitle rail and silent audio stream.'
+            'B-voice check: active configuration only.'
           ) | Add-Content -Path $env:GITHUB_STEP_SUMMARY -Encoding utf8
 
       - uses: actions/upload-artifact@v4
         with:
-          name: uncle-fu-public-fixture-${{ github.sha }}
+          name: silent-caption-fixture-${{ github.sha }}
           if-no-files-found: error
           path: |
             ${{ runner.temp }}/main-reproduction/reproduction.json
-            ${{ runner.temp }}/main-reproduction/delivery/production-receipt.json
             ${{ runner.temp }}/main-reproduction/delivery/validation.json
             ${{ runner.temp }}/main-reproduction/delivery/captions.srt
             ${{ runner.temp }}/main-reproduction/delivery/samples/*.png

@@ -3,7 +3,7 @@
   "example_notice": "合成说明文案，不是新闻；仅格式输入，未随示例合成音频或视频。",
   "date_label": "格式样例",
   "voice": {
-    "id": "qwen-uncle-fu-v1",
+    "id": "b-male-v1",
     "speed": 1.15
   },
   "music": {
