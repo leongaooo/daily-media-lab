@@ -40,12 +40,12 @@ python "$skill/scripts/generate_images.py" $project `
 | 合成 | Node、固定版本Remotion、浏览器、FFmpeg/FFprobe、中文字体；1920×1080 / 24fps、固定y904—1080字幕轨 |
 | 三维镜头 | 自行安装Blender并提供实际可执行路径；版本／引擎和设备以本机检查与shot清单为准，不要求作者盘符 |
 | Python | 依赖见 `assets/requirements.txt`；Qwen 独立环境见 `assets/requirements-qwen.txt` |
-| 新配音 | 固定Qwen3-TTS模型、CUDA；显式qwen-uncle-fu-v1走独立公开runtime；私人B声不随库提供 |
+| 新配音 | 固定Qwen3-TTS模型、CUDA；默认 B 版需经授权取得仓库外的参考。显式叔傅走独立公开 runtime |
 | 已有最终音频 | external_final所需合法单声道干声、hash、样本率／样本数／声道、处理身份及准确cue；这条分支不需TTS或私人参考 |
 | 配乐 | 技能内音乐池及清晰的署名输出 |
 | 生图 | 可选；已有本地合法素材可直接使用 |
 
-公开入口为[公开声音配置](../skills/news-to-video/references/public-voice.md)：显式选择 `qwen-uncle-fu-v1`，运行独立 setup 并使用 `examples/public-voice-smoke/project.json`。它无需私人录音，但仍需自行安装依赖与下载模型。新机器安装由 REP-02 单独验收。
+默认 B 版及可独立安装的叔傅见[声音配置](../skills/news-to-video/references/public-voice.md)。使用叔傅时运行其独立 setup 和 `examples/public-voice-smoke/project.json`。它无需私人录音，但仍需自行安装依赖与下载模型。新机器安装由 REP-02 单独验收。
 
 旧 `voice-policy.json` 和 `setup_runtime.py` 继续服务私人 B 声，不接受任意替代录音；不带参考音频、私有 profile 或模型权重。
 
@@ -106,7 +106,7 @@ Blender可执行路径通过--blender显式给出，无默认E盘要求。制作
 
 先做短段带声预演并保留母版样本窗口身份，再检查完整成片，冻结口播不重录或重复处理。本批消费者回归、实际预演和未验范围见[当前返修记录](progress/2026-11-20-joint-directing-v3.md)，新机器与听感验收仍各自独立；新私声媒体和生成候选不随公开代码入库。
 
-公共声音仍可按上文独立setup使用qwen-uncle-fu-v1，项目显式声音ID与runtime必须匹配。所有模型与runtime放仓库外；external_final不意味着有权分发原人声，公开示例不含私人声音。以新配音产生最终音频后再冻结也必须保留实际处理身份，不能重复1.15倍变速。
+正式入口默认选 B 版。使用上文叔傅 runtime 时，冻结和合成均加 `--voice qwen-uncle-fu-v1`。所有模型与runtime放仓库外；external_final不意味着有权分发原人声，公开示例不含私人声音。以新配音产生最终音频后再冻结也必须保留实际处理身份，不能重复1.15倍变速。
 
 ## 看测试与示例
 

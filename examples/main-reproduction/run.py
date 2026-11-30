@@ -444,6 +444,9 @@ def inspect(output, job, shots, ffprobe):
 
 
 def run(args):
+    baseline = resolve_baseline()
+    if baseline.narration()["id"] != "b-male-v1":
+        raise ValueError("The active baseline must default to B voice")
     job = args.job.resolve()
     job.mkdir(parents=True, exist_ok=False)
     runtime = job / "runtime.json"
@@ -489,7 +492,6 @@ def run(args):
     video = preview / "video.mp4"
     playback = play(args.browser, video)
     atomic_json(preview / "playback.json", playback)
-    baseline = resolve_baseline()
     motion = read_json(preview / "motion-report.json")
     wave = file_identity(job / "audio/voice.wav")
     atomic_json(
@@ -551,12 +553,15 @@ def run(args):
         output,
         "--runtime",
         runtime,
+        "--voice",
+        "qwen-uncle-fu-v1",
     )
     final_metrics = inspect(output, job, shots, args.ffprobe)
     receipt = read_json(output / "production-receipt.json")
     if (
         receipt["production_track"] != "main"
         or receipt["baseline"] != baseline.identity()
+        or receipt["selected_voice"] != "qwen-uncle-fu-v1"
     ):
         raise ValueError(
             "The default production entry did not select the active main baseline"
@@ -581,6 +586,8 @@ def run(args):
                 "sha256": file_identity(args.font)["sha256"],
             },
             "baseline": receipt["baseline"],
+            "default_voice": baseline.narration()["id"],
+            "fixture_voice": receipt["selected_voice"],
             "frames": 237,
             "cues": 2,
             "frozen_audio_sha256": wave["sha256"],

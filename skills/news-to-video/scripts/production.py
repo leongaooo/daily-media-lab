@@ -46,7 +46,7 @@ def locked_script(editorial, project):
     return identity
 
 
-def freeze_narration(project, project_path, baseline, runtime_path):
+def freeze_narration(project, project_path, baseline, runtime_path, voice_id=None):
     """Synthesize dry narration and measure cues for the formal production pass.
 
     Visual review can use estimated timings. Reuse an existing frozen master
@@ -58,7 +58,7 @@ def freeze_narration(project, project_path, baseline, runtime_path):
     audio = project_path.parent / "audio"
     if (audio / "freeze-receipt.json").exists():
         raise ValueError("Audio already frozen; use the existing receipt or a new job")
-    voice = baseline.document["voice"]
+    voice = baseline.narration(voice_id)
     narration = {
         "title": project["title"],
         "scenes": project["scenes"],
@@ -118,7 +118,9 @@ def compose(args, editorial, baseline):
     project = read_json(args.project)
     if args.mode == "new":
         binding["draft"] = locked_script(editorial, project)
-    inputs = verify_delivery_inputs(project, args.project, editorial, baseline)
+    inputs = verify_delivery_inputs(
+        project, args.project, editorial, baseline, args.voice
+    )
     options = render.argument_parser().parse_args(
         [
             str(args.project),
@@ -134,7 +136,12 @@ def compose(args, editorial, baseline):
         if receipt_path.exists():
             raise ValueError("The output path already contains a production delivery")
         pending = args.output / "production-inputs.json"
-        expected = {**binding, "inputs": inputs, "baseline": baseline.identity()}
+        expected = {
+            **binding,
+            "inputs": inputs,
+            "baseline": baseline.identity(),
+            "selected_voice": baseline.narration(args.voice)["id"],
+        }
         if pending.exists():
             if read_json(pending) != expected:
                 raise ValueError(
@@ -158,7 +165,7 @@ def compose(args, editorial, baseline):
         if read_editorial(args.episode).binding() != editorial.binding():
             raise ValueError("Editorial bindings changed while rendering")
         verified = verify_delivery_inputs(
-            read_json(args.project), args.project, editorial, baseline
+            read_json(args.project), args.project, editorial, baseline, args.voice
         )
         if verified != inputs:
             raise ValueError("Production inputs changed while rendering")
@@ -227,6 +234,9 @@ def main():
         )
         command.add_argument("--min-free-bytes", type=int)
         command.add_argument("--freeze", action="store_true")
+        command.add_argument(
+            "--voice", help="Explicit voice ID enabled by the baseline"
+        )
         if mode == "revalidate":
             command.add_argument("--baseline", type=Path)
             command.add_argument("--baseline-sha256")
@@ -249,7 +259,9 @@ def main():
                 project = read_json(args.project)
                 if args.mode == "new":
                     locked_script(editorial, project)
-                result = freeze_narration(project, args.project, baseline, args.runtime)
+                result = freeze_narration(
+                    project, args.project, baseline, args.runtime, args.voice
+                )
             else:
                 if args.output is None:
                     raise ValueError("Composition requires --output")

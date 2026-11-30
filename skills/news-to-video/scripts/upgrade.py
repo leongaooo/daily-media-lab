@@ -269,8 +269,14 @@ def load_changes(plan):
         if policy.get("version") != plan["version"]:
             raise ValueError(f"{side} baseline version differs from the plan")
         baseline_policies[side] = {key: value for key, value in policy.items() if key != "voice"}
-        if side == "public" and policy["voice"]["id"] != "qwen-uncle-fu-v1":
-            raise ValueError("Public baseline must use the public voice profile")
+        if side == "public":
+            voice = policy["voice"]
+            if (voice["id"], voice["backend"]) != ("b-male-v1", "qwen-b-icl-v1"):
+                raise ValueError("Public baseline must default to B voice")
+            if "qwen-uncle-fu-v1" not in voice.get("alternatives", {}):
+                raise ValueError(
+                    "Public baseline must retain the opt-in public voice profile"
+                )
         pointer = encode({"schema_version": 1, "version": plan["version"], "sha256": baseline.after})
         previous = row.get("active_pointer_before")
         if previous is not None and not valid_digest(previous):

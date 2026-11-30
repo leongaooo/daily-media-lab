@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "2026.11.28-1",
+  "version": "2026.11.30-1",
   "frame": {
     "width": 1920,
     "height": 1080,
@@ -20,9 +20,17 @@
     "require_claim_links": true
   },
   "voice": {
-    "id": "qwen-uncle-fu-v1",
-    "backend": "qwen-custom-voice-v1",
+    "id": "b-male-v1",
+    "backend": "qwen-b-icl-v1",
     "generation_speed": 1.15,
-    "playback_rate": 1
+    "playback_rate": 1,
+    "alternatives": {
+      "qwen-uncle-fu-v1": {
+        "id": "qwen-uncle-fu-v1",
+        "backend": "qwen-custom-voice-v1",
+        "generation_speed": 1.15,
+        "playback_rate": 1
+      }
+    }
   }
 }

@@ -49,7 +49,7 @@ jobs:
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
           }
 
-      - name: Rebuild and inspect the fixed public fixture
+      - name: Verify the B-voice default and rebuild the opt-in public fixture
         run: |
           $fixture = "$env:RUNNER_TEMP/main-reproduction"
           python examples/main-reproduction/run.py --job $fixture `

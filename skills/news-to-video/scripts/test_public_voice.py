@@ -7,10 +7,24 @@ import unittest
 from unittest.mock import patch
 
 from public_voice import PUBLIC_VOICE_ID, checksum, download_model, load_public_profile
+from production_contract import resolve_baseline
 from voice_backend import make_voice, validate_voice
 
 
 class PublicVoiceTests(unittest.TestCase):
+    def test_formal_baseline_defaults_to_b_and_requires_explicit_uncle_fu(self):
+        baseline = resolve_baseline()
+        default = baseline.narration()
+        self.assertEqual(
+            (default["id"], default["backend"], default["generation_speed"]),
+            ("b-male-v1", "qwen-b-icl-v1", 1.15),
+        )
+        self.assertEqual(
+            baseline.narration(PUBLIC_VOICE_ID)["backend"], "qwen-custom-voice-v1"
+        )
+        with self.assertRaisesRegex(ValueError, "Voice is not enabled"):
+            baseline.narration("unsupported-voice")
+
     def test_setup_failure_keeps_existing_runtime(self):
         from types import SimpleNamespace
         from setup_public_voice import setup_public

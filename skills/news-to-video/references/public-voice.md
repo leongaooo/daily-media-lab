@@ -1,5 +1,9 @@
 # 公开声音配置 · REP-01
 
+main 默认使用与本机一致的 B 版男声 `b-male-v1`。相同音色需要通过授权渠道取得原版参考 WAV 及其参考文字，以现有 `setup_runtime.py` 在仓库外建立配置。参考与文字须匹配声音策略，模型须匹配 [Base 模型锁](../assets/runtime-lock.json)。设置命令接受 `--cache`、`--font`、`--render-python`、`--tts-python`、`--model`、`--reference` 和 `--reference-text`。仓库提供的是配置入口和校验策略，B 版参考与样片由权利人管理。
+
+没有 B 版参考时，可以明确选用下面可独立下载的叔傅音色。正式 main 在冻结干声和合成时都传 `--voice qwen-uncle-fu-v1`。固定 CI 使用已公开的叔傅干声并显式选择此项。
+
 `qwen-uncle-fu-v1` 使用官方 `Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice` 的内置 `Uncle_Fu`，语言为 Chinese。不需要参考录音、参考文字或私人哈希；不调用声音克隆。选它是为了给中文说明提供可独立下载的男声入口，不表示与私人 B 声听感相同。
 
 模型卡声明 Apache-2.0，并列出该内置音色。固定版本为 `85e237c12c027371202489a0ec509ded67b5e4b5`；[策略](../assets/public-voice-policy.json)固定所有下载文件的 SHA-256、采样设置和缓存身份。[来源快照](../assets/voice-evidence/sources.json)、[模型卡](../assets/voice-evidence/model-card.md)及[上游许可证](../assets/voice-evidence/Qwen3-TTS-LICENSE.txt)随仓库保留。第三方模型不改标 MIT；本仓库不分发模型权重。自写测试文案不含第三方新闻或私人录音。
@@ -32,7 +36,7 @@ setup 只连接模型、解释器和字体；不安装软件、不做完整设�
 
 ## 项目、缓存与验收
 
-项目必须显式设置 `"voice": {"id":"qwen-uncle-fu-v1","speed":1.15}`。省略 ID 仍是私人 `b-male-v1`，与公开 runtime 混用会报错，不会自动换声音。旧 Web3 示例保持原有 ID；完整公开示例由 REP-03 处理。
+使用 `render.py` 的叔傅样例在项目中设置 `"voice": {"id":"qwen-uncle-fu-v1","speed":1.15}`。省略 ID 选择 `b-male-v1`，与叔傅 runtime 混用会报错。
 
 原生音频按模型文件、speaker、language、采样设置、后处理版本与口播文本缓存；与私人 B 声隔离。变速/轻度降噪继续按音频内容和参数缓存，字幕按处理后的实测语音时长生成。仅改音乐不重做配音。
 

@@ -35,6 +35,18 @@ class Baseline:
             "selected_by": self.selected_by,
         }
 
+    def narration(self, voice_id=None):
+        """Select the default or an explicitly permitted synthesis policy."""
+        default = self.document["voice"]
+        if voice_id in (None, default["id"]):
+            return default
+        alternative = default.get("alternatives", {}).get(voice_id)
+        if alternative is None:
+            raise ValueError(
+                f"Voice is not enabled by the production baseline: {voice_id}"
+            )
+        return alternative
+
 
 def resolve_baseline(explicit=None, checksum=None):
     """Resolve a single installed baseline or a hash-pinned revalidation candidate."""
@@ -75,8 +87,15 @@ def resolve_baseline(explicit=None, checksum=None):
         raise ValueError("Production caption limits must be positive")
     if baseline["visual"] != {"consumer": "narrative_v1", "require_claim_links": True}:
         raise ValueError("Unsupported production visual consumer")
-    if baseline["voice"]["playback_rate"] != 1.0:
-        raise ValueError("Production final narration must play at 1.0")
+    voice = baseline["voice"]
+    for voice_id, policy in {
+        **voice.get("alternatives", {}),
+        voice["id"]: voice,
+    }.items():
+        if policy["id"] != voice_id or policy["playback_rate"] != 1.0:
+            raise ValueError(
+                "Production voice identity and final playback must match policy"
+            )
     return Baseline(
         expected_path, checksum, baseline, "active" if explicit is None else "candidate"
     )
@@ -328,7 +347,7 @@ def verify_visual_refinement(
     }
 
 
-def verify_delivery_inputs(project, project_path, editorial, baseline):
+def verify_delivery_inputs(project, project_path, editorial, baseline, voice_id=None):
     """Run the same audio and narrative consumers used by the final composition."""
     from frozen_audio import load_final
     from narrative_media import validate_manifest
@@ -349,7 +368,7 @@ def verify_delivery_inputs(project, project_path, editorial, baseline):
         raise ValueError(
             "Production requires explicitly frozen dry audio at 1.0 playback"
         )
-    expected = baseline.document["voice"]
+    expected = baseline.narration(voice_id)
     processing = voice.get("processing_identity", {})
     if (
         processing.get("voice_id") != expected["id"]
@@ -357,7 +376,7 @@ def verify_delivery_inputs(project, project_path, editorial, baseline):
         or processing.get("playback", {}).get("speed") != expected["generation_speed"]
     ):
         raise ValueError(
-            "Final dry audio processing identity differs from the baseline"
+            f"Final dry audio processing identity differs from selected voice {expected['id']}"
         )
     root = project_path.parent
     frozen_receipt_path = root / "audio/freeze-receipt.json"

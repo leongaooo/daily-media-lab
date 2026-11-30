@@ -18,7 +18,7 @@ If you want to make regular content for your project, team, or community, you ar
 
 ### Main production and public reproduction · 2026-11-30
 
-The formal IDC entry checks the reviewed 2D and 3D sources, frozen narration, and sealed frames. The fixed public fixture combines two mixed shots with the published Uncle Fu voice and checks all 237 frames, two captions, full decoding, and the production receipt. [Fixture and support matrix](examples/main-reproduction/README.md) · [Synchronization record](docs/progress/2026-11-30-main-reproduction.md)
+Main now defaults to the locally used B voice (`b-male-v1`). The original reference is configured outside the repository with permission. The public fixture explicitly selects Uncle Fu. The formal IDC entry checks the reviewed 2D and 3D sources, frozen narration, and sealed frames. The fixed public fixture combines two mixed shots with the published Uncle Fu voice and checks all 237 frames, two captions, full decoding, and the production receipt. [Fixture and support matrix](examples/main-reproduction/README.md) · [Synchronization record](docs/progress/2026-11-30-main-reproduction.md)
 
 ### Key-scene review before refinement · 2026-11-28
 
@@ -127,7 +127,7 @@ The format remains 1920×1080 at 24fps with a fixed y904—1080 caption rail. Fu
 
 **Visuals should tell the story.** Combine observation, explanation and metaphor through space, materials, light, camera and motion. Extruding icons is not a substitute for narrative direction. Use verified materials, generated illustrations, SVGs, charts or text where they serve the content, without an image quota. Generated illustrations are never evidence of a real deployment or event.
 
-**Narration needs more than readable text.** Public synthesis examples explicitly choose `qwen-uncle-fu-v1` with its [separate setup](skills/news-to-video/references/public-voice.md), without a private reference. Licensed final dry vocals can use `external_final`: verify the hash, sample metadata, completed processing identity and accurate cues, keep playback at 1.0, and skip TTS, tempo/noise processing and segment restitching. The private B voice remains excluded; neither voice is an automatic fallback.
+**Narration needs more than readable text.** Main defaults to `b-male-v1` with an authorized original reference. Public synthesis examples explicitly choose `qwen-uncle-fu-v1` with its [separate setup](skills/news-to-video/references/public-voice.md). Licensed final dry vocals can use `external_final`: verify the hash, sample metadata, completed processing identity and accurate cues, keep playback at 1.0, and skip TTS, tempo/noise processing and segment restitching. Each voice requires its matching runtime.
 
 **Mixing should protect speech.** Select a track and its entry/exit for the story, including silence. Speech-active RMS balance, an initial -19dB relative level and 2dB ducking are starting points; fades, attribution and actual listening still matter.
 
@@ -143,7 +143,7 @@ Example request:
 
 > Use web3-tech-news-digest to prepare one episode about recent changes that matter to DApp developers. Keep primary sources, deployment states, paragraph/evidence IDs and necessary material constraints. Do not produce media yet.
 
-> Use news-to-video to research and produce one recent IDC/Web3 episode. Continue to a finished video and explicitly select qwen-uncle-fu-v1 for public synthesis. Preserve confirmed scripts or final vocals when supplied.
+> Use news-to-video to research and produce one recent IDC/Web3 episode. Continue to a finished video using the default B voice or explicitly selecting Uncle Fu. Preserve confirmed scripts or final vocals when supplied.
 
 ## Build the next episode with us
 
@@ -163,7 +163,7 @@ Start with one bounded task; reading examples, caption feedback and SVG work nee
 
 [Scopes and acceptance](docs/community/README.md) · [New issue](https://github.com/leongaooo/daily-media-lab/issues/new/choose)
 
-Public built-in voice: [accepted default sample and native-speed comparison](examples/public-voice-smoke/README.md).
+Public built-in voice: [accepted Uncle Fu sample and native-speed comparison](examples/public-voice-smoke/README.md).
 
 ## Status and licensing
 

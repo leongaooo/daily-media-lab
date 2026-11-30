@@ -2,12 +2,15 @@
 
 两句已公开的叔傅合成干声驱动两个合成镜头。每镜同时包含 Blender 实际渲染的三维背景和原创 SVG 状态图。样例代码与图形采用仓库 MIT 许可。冻结 WAV 的来源与许可见[公开声音样例](../public-voice-smoke/README.md)和[第三方许可](../../THIRD_PARTY_NOTICES.md)。Noto 字体遵照 [SIL OFL](https://github.com/notofonts/noto-cjk/blob/Sans2.004/Sans/LICENSE)。
 
+样例先核对当前 main 默认音色为 `b-male-v1`，再通过 `--voice qwen-uncle-fu-v1` 选择公开冻结干声。回执分别记录默认和实际样例音色。
+
 ## 支持矩阵
 
 | 路径 | 环境 | 回归证据 |
 | --- | --- | --- |
 | 固定干声合成 | Windows x64、Python 3.13、Node 22、Remotion 4.0.542、Blender 4.4.3 Cycles CPU、Google Chrome、FFprobe、固定 Noto Sans CJK SC | [Windows CI](../../.github/workflows/main-media-reproduction.yml)在每次推送 main 和 PR 实际从安装运行到 MP4。实际支持以对应提交的成功回执为准。 |
-| 公开新配音 | Windows x64、匹配的 Python/Qwen 独立环境、NVIDIA CUDA 12.6、固定模型与 Uncle_Fu、速度 1.15 | 按[公开声音安装指引](../../skills/news-to-video/references/public-voice.md)和公开样本执行 setup、设备预检与实际合成。固定干声 CI 不下载模型。 |
+| 默认 B 版新配音 | Windows x64、独立 Qwen 环境、NVIDIA CUDA 12.6、固定 1.7B Base 模型、授权原版 B 参考、速度 1.15 | 维护者本机实测新合成。公开 CI 核对默认选择。配置见[声音安装指引](../../skills/news-to-video/references/public-voice.md)。 |
+| 显式选择叔傅新配音 | Windows x64、独立 Qwen 环境、NVIDIA CUDA 12.6、固定 CustomVoice 模型、速度 1.15 | 维护者本机实际合成。公开固定干声 CI 复验合成链路，使用既有 WAV。配置见[声音安装指引](../../skills/news-to-video/references/public-voice.md)。 |
 | 制作契约 | Ubuntu CI、Python 3.13 | [Python tests](../../.github/workflows/python-tests.yml)验证编排、媒体身份、字幕、失败路径和 OPS 工具。 |
 | 其他 OS、字体、GPU、驱动与私人声音 | 各自核验 | 保持各设备的证据。跨环境时画素、字形、TTS 样本时长及 MP4 编码可能不同。 |
 

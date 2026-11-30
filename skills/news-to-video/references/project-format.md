@@ -17,7 +17,7 @@
 | width / height / fps | 可省略；写出时必须与1920/1080/24一致 |
 | visual_engine | 可省略；只接受remotion_editorial |
 | duration | 可省略，按实测配音定长；硬性目标不足时报错，不截音 |
-| voice | 公开新合成显式id=qwen-uncle-fu-v1、speed默认1.15，并匹配独立runtime；b-male-v1仅为合法私人历史兼容，身份不匹配时停止。已有最终干声用external_final完整字段，播放1.0且绕过处理；见Blender交接与public-voice |
+| voice | 新合成默认 b-male-v1、速度 1.15。公开叔傅样例显式设置 qwen-uncle-fu-v1，并匹配独立 runtime。正式入口的音色由基线及可选的 --voice 决定。已有最终干声用external_final完整字段，播放1.0且绕过处理；见Blender交接与public-voice |
 | music | mode=pool/off；style=business/news/documentary；relative_db=-19、duck_db=2；叙事项目显式track_id及selection_reason；旧项目缺省稳定选择；start_seconds可选 |
 | font | 可选中文字体文件；优先于运行环境字体 |
 | art_direction / sources / footer | 制作意图、证据/素材来源、必要披露；不自动成为画面层 |
