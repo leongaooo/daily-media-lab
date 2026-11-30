@@ -1,4 +1,4 @@
-"""Verify a dated candidate and install it in both checkouts after user acceptance.
+"""Verify a dated main candidate and install it after user acceptance.
 
 The release plan is private operational data. It includes preimages of the scoped
 files, candidate hashes and playback evidence. Only scoped source files and the
@@ -343,6 +343,7 @@ def run_probes(root, pointer, probes):
 def summarize(plan, plan_sha, location, observations):
     return {
         "schema_version": 1,
+        "production_track": "main",
         "version": plan["version"],
         "plan_sha256": plan_sha,
         "scope": plan["scope"],

@@ -59,6 +59,10 @@ python './skills/news-to-video/scripts/render.py' '<project.json>' --backend-onl
 
 此命令用于授权的技术诊断，正式节目使用下文的 `production.py`。其中 `python` 必须指向准备好的渲染环境。输出可包括 MP4、SRT、voice.wav、mix.wav、分镜和验证记录；缓存与输出目录不纳入版本库。新机器安装尚未实测，不能将作者已有本机成功当作首装验证。
 
+## 复现 main 的完整合成
+
+从干净检出安装公开依赖，用[固定合成样例与支持矩阵](../examples/main-reproduction/README.md)复验带声混合镜头、字幕、完整解码与正式回执。公开新配音走独立环境。走正式 main 时，冻结干声的音色、处理身份、速度及生成回执须匹配生效基线。
+
 ## Blender与冻结最终音频
 
 已有最终干声可在仓库外准备仅含渲染依赖的runtime.json，避免使用或覆盖任何私人runtime：
@@ -88,7 +92,7 @@ $renderPython = '<render-env>/Scripts/python.exe'
   --project '<project.json>' --runtime '<render-only-runtime.json>' --output './outputs/episode'
 ```
 
-先使用 `episode.py init --editorial-plan` 建立节目并锁定稿件，随后用上面的制作命令读取当前生效基线。已有节目复验使用 `production.py revalidate` 并给出新的输出目录。纯技术示例用 `render.py --backend-only`，其产物用于诊断。详见 [节目流程](WORKFLOW.md)。
+先使用 `episode.py init --editorial-plan` 建立节目并锁定稿件，随后用上面的制作命令读取当前生效基线。正式 IDC 制作按[视觉精修校验](../skills/news-to-video/references/production-baseline.md#视觉精修校验)准备有声样片、二维与三维的可编辑源及封存帧。已有节目复验使用 `production.py revalidate` 并给出新的输出目录。纯技术示例用 `render.py --backend-only`，其产物用于诊断。详见 [节目流程](WORKFLOW.md)。
 
 仅渲染／external_final环境不要运行省略--project的check_runtime：其默认分支会检查TTS，而不是一个纯渲染环境检测。准确干声和cue可提前准备；针对三维项目的完整检查则要等母版存在，不用零字节图片或proxy绕过。
 

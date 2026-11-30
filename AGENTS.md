@@ -39,4 +39,5 @@
 - 三维与音频：[Blender交接](skills/news-to-video/references/blender-handoff.md)。真实`.blend`与依赖→`blender_render.py`→母版核验→`check_runtime.py --project`→`render.py`。完整镜头采用独立narrative_version=1，旧v1/v2图解兼容；冻结最终音频跳过TTS／再变速／再降噪／重拼。没有TTS的环境不要调用省略--project的默认声音检查。
 - 示例：[最小合成输入](examples/three-media-minimal/README.md)、[公开声音短样本](examples/public-voice-smoke/README.md)与历史`examples/web3-daily/`。最小JSON不是真实新闻成片，旧私声样例不能充当公开声音复现。展示：`previews/`；发布记录：`docs/RELEASE_PREPARATION.md`。
 - 制作回归：在 `skills/news-to-video` 执行 `python -m unittest discover -s scripts -p 'test_*.py'`。
+- 媒体同步按[公开 main 样例](examples/main-reproduction/README.md)从干净检出复跑，记录提交、环境、公开声音分支和实际媒体证据。
 - 文档检查本地链接、任务依赖、状态证据和 `git diff --check`；媒体改动再按范围验证解码、视觉与试听。

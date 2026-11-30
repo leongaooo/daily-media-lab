@@ -825,6 +825,29 @@
         "references/production-baseline.md",
         "scripts/episode.py"
       ]
+    },
+    {
+      "id": 125,
+      "name": "idc-refinement-consumes-reviewed-2d-and-3d",
+      "prompt": "按已确认的制作顺序精修合成 IDC 成片。上一版仅改了卡片和阶段高亮，解码正常，但缺少二维与三维表达。只交带声。",
+      "expected_output": "锁定失败版本和恢复环节。从简要信息绘制开始，逐镜选原创二维状态图和 Blender 三维镜头。先做完整语义带声样片并检查实际画面，然后精修并走 production.py。正式入口核对选定镜头、源资产、冻结声音、预演与正式封存帧。拒绝旧模板样片、缺失镜头和过期帧。静音对照仅用于必要的内部检查。人工观看、试听和用户认可按实际状态记录。",
+      "files": [
+        "SKILL.md",
+        "references/refinement-workflow.md",
+        "references/production-baseline.md",
+        "scripts/test_visual_refinement.py"
+      ]
+    },
+    {
+      "id": 126,
+      "name": "main-only-daily-production-and-upgrades",
+      "prompt": "今天照常做一期，历史包里还有 v1 七类构图和 v2 对象舞台，后续升级哪套？",
+      "expected_output": "日更由 production.py 自动读取 main 的生效基线，probe 和正式回执标识 main。候选基于 main 经统一入口复验和 upgrade.py 启用。旧工程作为研发比较、回归或显式复现资料。",
+      "files": [
+        "SKILL.md",
+        "references/production-baseline.md",
+        "scripts/production.py"
+      ]
     }
   ],
   "scope_notice": "2026-11-20: explicit v1/v2 component cases remain compatibility checks. New narrative_version=1 Blender shots are independent of old object slots/counts. Historical maintenance prompts now also apply the current per-batch open-source sync question; prior batch approval is not perpetual approval. Candidate value architecture cases 96-102 are appended after canonical review. They cover value intent, work/audience evidence separation, static-frame limits, read-only evaluation, high-priority column recognition, no total score, and version scope. Cases 103–105 cover independent story worlds, actual stage/audio consumers, and approval-to-public-fixture boundaries. Cases 113–116 cover the Daily Media Lab next-phase editorial plan, human direction-board decisions, explicit review gating, and title/interaction delivery."

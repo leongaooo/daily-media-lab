@@ -16,6 +16,10 @@ If you want to make regular content for your project, team, or community, you ar
 
 ## See the work
 
+### Main production and public reproduction · 2026-11-30
+
+The formal IDC entry checks the reviewed 2D and 3D sources, frozen narration, and sealed frames. The fixed public fixture combines two mixed shots with the published Uncle Fu voice and checks all 237 frames, two captions, full decoding, and the production receipt. [Fixture and support matrix](examples/main-reproduction/README.md) · [Synchronization record](docs/progress/2026-11-30-main-reproduction.md)
+
 ### Key-scene review before refinement · 2026-11-28
 
 Review the key visuals in one place before refining the episode. The reel can be silent and follows the planned cut, with direct links and annotated layouts for each scene. After the user approves the current version, visual refinement and narration begin in parallel. The skill checks the voice and audiovisual quality. [Workflow notes](docs/progress/2026-11-28-key-scene-review.md)

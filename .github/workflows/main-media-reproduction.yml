@@ -1,0 +1,74 @@
+name: Main media reproduction
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  public-fixture:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install public rendering dependencies
+        run: |
+          python -m pip install -r skills/news-to-video/assets/requirements.txt playwright==1.58.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          npm.cmd install --prefix "$env:RUNNER_TEMP/remotion" --no-audit --no-fund '@remotion/cli@4.0.542' 'remotion@4.0.542' 'react@19.3.1' 'react-dom@19.3.1'
+
+      - name: Install verified Blender and fixture font
+        run: |
+          $zip = "$env:RUNNER_TEMP/blender.zip"
+          $font = "$env:RUNNER_TEMP/NotoSansCJKsc-Regular.otf"
+          curl.exe -fL --retry 3 -o $zip 'https://download.blender.org/release/Blender4.4/blender-4.4.3-windows-x64.zip'
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          curl.exe -fL --retry 3 -o $font 'https://raw.githubusercontent.com/notofonts/noto-cjk/Sans2.004/Sans/OTF/SimplifiedChinese/NotoSansCJKsc-Regular.otf'
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if ((Get-FileHash $zip).Hash -ne '60a9703b07f2cf42509f699ccdec4f5ede71c1932f6c14329f0e14c023e27d5c') {
+            throw 'Blender archive hash mismatch'
+          }
+          if ((Get-FileHash $font).Hash -ne '2c76254f6fc379fddfce0a7e84fb5385bb135d3e399294f6eeb6680d0365b74b') {
+            throw 'Noto font hash mismatch'
+          }
+          tar.exe -xf $zip -C $env:RUNNER_TEMP
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if (-not (Get-Command ffprobe.exe -ErrorAction SilentlyContinue)) {
+            choco install ffmpeg -y --no-progress
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+
+      - name: Rebuild and inspect the fixed public fixture
+        run: |
+          $fixture = "$env:RUNNER_TEMP/main-reproduction"
+          python examples/main-reproduction/run.py --job $fixture `
+            --blender "$env:RUNNER_TEMP/blender-4.4.3-windows-x64/blender.exe" `
+            --font "$env:RUNNER_TEMP/NotoSansCJKsc-Regular.otf" `
+            --ffprobe (Get-Command ffprobe.exe).Source `
+            --remotion "$env:RUNNER_TEMP/remotion" `
+            --browser "$env:ProgramFiles/Google/Chrome/Application/chrome.exe"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Get-Content "$fixture/reproduction.json"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: main-reproduction-${{ github.sha }}
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/main-reproduction/reproduction.json
+            ${{ runner.temp }}/main-reproduction/delivery/production-receipt.json
+            ${{ runner.temp }}/main-reproduction/delivery/validation.json
+            ${{ runner.temp }}/main-reproduction/delivery/captions.srt
+            ${{ runner.temp }}/main-reproduction/delivery/samples/*.png
+            ${{ runner.temp }}/main-reproduction/delivery/video.mp4

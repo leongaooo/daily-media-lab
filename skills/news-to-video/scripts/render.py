@@ -12,7 +12,6 @@ import sys
 from uuid import uuid4
 
 from media_storage import clean_rendered_stage, render_storage
-
 from frozen_audio import external_mode, validate_config, load_final, frame_at
 from narrative_media import read_json as read_narrative, validate_manifest
 from episode import file_identity, validate_animatic_receipt
@@ -49,6 +48,24 @@ def _visual_path(project):
     if project.get("visual_contract_version") == 2:
         return "object_stage"
     return "legacy"
+
+
+def require_backend_scope(project, args):
+    legacy_reproduction = getattr(args, "legacy_reproduction", False)
+    if legacy_reproduction and not getattr(args, "backend_only", False):
+        raise ValueError("--legacy-reproduction requires --backend-only")
+    if (
+        getattr(args, "backend_only", False)
+        and project.get("production_mode") == "daily_editorial"
+        and project.get("episode_id")
+        and _visual_path(project) == "legacy"
+        and not legacy_reproduction
+    ):
+        raise ValueError(
+            "A registered daily episode cannot use the legacy preview to refine the full video. "
+            "Prepare reviewed narrative masters for production.py. "
+            "Use --legacy-reproduction only to reproduce an old version."
+        )
 
 
 def validate_formal_acceptance(project, project_path, base):
@@ -408,7 +425,9 @@ def prepare_narration(project, runtime, cache, base, output, fps):
     return duration, voice, gate, cues, sample_rate, models
 
 
-def run(args, *, reclaim_narrative_stage=False, production_context=None):
+def run(
+    args, *, reclaim_narrative_stage=False, production_context=None, visual_review=None
+):
     """Render one project as one continuous program using the sole visual engine."""
     if args.visual_engine != ENGINE:
         raise ValueError("Only remotion_editorial is supported")
@@ -416,6 +435,7 @@ def run(args, *, reclaim_narrative_stage=False, production_context=None):
     project = remotion_visual.normalize_editorial(
         json.loads(project_path.read_text(encoding="utf-8-sig"))
     )
+    require_backend_scope(project, args)
     validate(project)
     picture_only = getattr(args, "picture_only", False)
     if picture_only and (
@@ -478,7 +498,7 @@ def run(args, *, reclaim_narrative_stage=False, production_context=None):
         "captions": "bottom_rail",
         **project.get("editorial", {}),
     }
-    # Preserve cue identity and suppress the display layer for the silent cut.
+    # Keep the production project's verified cue identity and suppress display only.
     if picture_only:
         project["editorial"]["captions"] = "off"
     project.update(visual_engine=ENGINE, width=width, height=height, fps=fps)
@@ -567,6 +587,17 @@ def run(args, *, reclaim_narrative_stage=False, production_context=None):
         encoding="utf-8",
     )
     folder = output / "remotion"
+    sealed_masters = None
+    if project.get("narrative_version") == 1:
+        manifest_path = (base / project["narrative_manifest"]).resolve()
+        manifest = read_narrative(manifest_path)
+        sealed_masters = {
+            "manifest": file_identity(manifest_path),
+            "receipts": {
+                shot["shot_id"]: file_identity(manifest_path.parent / shot["receipt"])
+                for shot in manifest["shots"]
+            },
+        }
     payload = remotion_visual.stage(project, cues, duration, base, folder, font)
     save_json(
         output / "motion-report.json",
@@ -743,6 +774,12 @@ def run(args, *, reclaim_narrative_stage=False, production_context=None):
     )
     if production_context is not None:
         report["production_baseline"] = production_context
+    else:
+        report["delivery_scope"] = "technical-preview-or-reproduction"
+    if sealed_masters is not None:
+        report["sealed_masters"] = sealed_masters
+    if visual_review is not None:
+        report["visual_refinement"] = visual_review
     report["artifacts"] = {
         name: file_identity(output / name)
         for name in (
@@ -757,6 +794,8 @@ def run(args, *, reclaim_narrative_stage=False, production_context=None):
         report["picture_only"] = True
     elif acceptance is not None:
         report["acceptance"] = acceptance
+    elif visual_review is not None:
+        report["acceptance"] = {"animatic": visual_review["animatic"]}
     save_json(output / "validation.json", report)
     if reclaim_narrative_stage and project.get("narrative_version") == 1:
         try:
@@ -799,6 +838,11 @@ def argument_parser():
         action="store_true",
         help="Run a technical example or preflight render without a production receipt",
     )
+    parser.add_argument(
+        "--legacy-reproduction",
+        action="store_true",
+        help="Explicitly reproduce an archived daily episode for internal review",
+    )
     parser.add_argument("--image-connection")
     parser.add_argument("--image-credentials")
     parser.add_argument("--visual-engine", choices=(ENGINE,), default=ENGINE)
@@ -813,6 +857,11 @@ if __name__ == "__main__":
         options.picture_only or options.backend_only
     ):
         raise SystemExit("Use production.py for new production or revalidation")
+    if options.backend_only:
+        print(
+            "Technical render only. Use production.py for formal delivery.",
+            file=sys.stderr,
+        )
     if options.min_free_bytes is not None and options.min_free_bytes < 0:
         raise SystemExit("--min-free-bytes must be nonnegative")
     with render_storage(

@@ -1,0 +1,9 @@
+# main 混合镜头与公开复现
+
+2026-11-30 · EXP-11
+
+`production.py new` 和 `revalidate` 使用 main 的生效或显式候选基线。正式 IDC 合成绑定带声样片、二维与三维可编辑源、选定镜头窗口和封存帧。旧项目按显式历史复现入口执行，公开声音仍沿用独立叔傅适配。
+
+[固定样例与支持矩阵](../../examples/main-reproduction/README.md)用已公开的两句合成干声重建两镜 Blender 和 SVG 混合画面，核对冻结 WAV、SRT、1080p／24 fps、完整解码、字幕轨、逐镜抽帧及正式回执。CI 通过对应提交的 [Actions 运行记录](https://github.com/leongaooo/daily-media-lab/actions/workflows/main-media-reproduction.yml)提供独立 Windows 环境证据。
+
+本轮样例覆盖技术链路。实际听感、手机、连续人眼观看以及独立 NVIDIA 机器上的新声安装各有独立的验收条件。

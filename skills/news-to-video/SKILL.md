@@ -13,11 +13,13 @@ description: 将资讯、产品资料、研究稿或已有确认稿制作成中�
 
 ## 入口、范围与单一权威
 
+- **main** 是日更与升级的唯一主线。新一期用 production.py new 自动读取已启用基线。已有正式交付用 production.py revalidate，候选通过后走 upgrade.py。旧工程用于[研究与显式复现](references/production-baseline.md#历史项目)。公开混合镜头可按[固定样例](../../examples/main-reproduction/README.md)复验。
+
 - “news-to-video + 最近IDC资讯”：只读取 [IDC技能](../idc-compute-news-digest/SKILL.md) 及其所需来源、七日台账，返回编辑包后继续成片。Web3对应 [Web3技能](../web3-tech-news-digest/SKILL.md)，保留固定来源、专业规则及tracker，不加载IDC。
 - 混合一期：两个领域分别核验与去重，一个节目、一条最终时间线、一个MP4；独立新闻可以有不同故事世界，不强造因果。只有明确分集才拆片。
 - 明确仅文字／剧本／计划／图片：到指定产物停止，不因技能名启动未要求的TTS、Blender或渲染。International Data Corporation市场报告、概念问答、合约编码、币价预测不误入领域采编。
 - 已有确认稿件直接按 [接稿规范](references/script-handoff.md) 保护接入，保留原文、数字、顺序、spoken、幕／段落／素材／证据ID；不默认重新采编。要求核对最新变化时仅补核相关事实，实质冲突明确处理，不静默改锁定稿。
-- 已有成片精炼、样片认可后的成果落实按[精炼与复用](references/refinement-workflow.md)：先诊断、短段验证，再按本次授权制作或固化。用户明确不做整片时，只落实流程、组件、检查和资产，不因“精炼”重新渲染。
+- 已有成片精炼、样片认可后的成果落实按[精炼与复用](references/refinement-workflow.md)：按[精修执行顺序](references/refinement-workflow.md#精修执行顺序)做信息绘制、完整语义带声样片和实际画面检查，再精修、完整合成与分层验收。用户明确不做整片时，只落实流程、组件、检查和资产，不因“精炼”重新渲染。
 
 ## 价值规划与评估
 
@@ -44,7 +46,7 @@ description: 将资讯、产品资料、研究稿或已有确认稿制作成中�
    距离、方向和场内属性按[路线证据](references/visual-director.md#路线关系与证据归属)归属，动作与显示字幕按冻结原声词点和语序安排。SVG 叠加 Blender 时，使用[混合分镜渲染](references/mixed-shot-render.md)验证 PNG 透明区、原始底图像素和预期变化窗口，再做[编码后双版复验](references/refinement-workflow.md#同画面对照)。
 
 4. **声音冻结。** 与视觉精修并行。公开新稿显式选择qwen-uncle-fu-v1及其独立runtime，见references/public-voice.md；本机私有B声不分发、不作为公开前置。声音身份参与缓存，配置不匹配即停止。已有最终干声用voice.mode=external_final，必须提供音频哈希、样本身份、处理身份和准确cue，播放倍率1.0；真正跳过TTS、再变速、再降噪、补间隔与分段重拼，缺失或不匹配停止。干声母版与混音分开，带音乐的旧音轨不冒充干声。具体字段与命令见 [Blender交接](references/blender-handoff.md) 和 [声音制作](references/audio-production.md)。
-5. **镜头制作与合成。** 机制、安装、互联和路径变化可按[对象状态叙事](references/object-state-production.md)选择原创2D／React SVG可执行舞台，沿用正式合成与字幕轨。需要空间、材质或摄影信息时使用Blender。新三维路径使用独立narrative_version=1与narrative_manifest，不套用旧object_stage对象数、1—8镜头或舞台槽；从 [Blender交接](references/blender-handoff.md) 的最小可执行格式开始，保留.blend、依赖、母版序列、代理与缓存身份。全局24fps整数区间[start,end)，局部Blender从1起；共享绝对边界只帧化一次。1920×1080原比例主视觉，关键内容在y904上方，公共字幕轨y904—1080独立覆盖；完整镜头层不自动减亮、套渐变、改色或追加CSS运镜。PNG母版显示变换只应用一次，位深／色彩／SDR转换以实际往返检查为准。
+5. **镜头制作与合成。** 机制、安装、互联和路径变化可按[对象状态叙事](references/object-state-production.md)选择原创2D／React SVG可执行舞台，沿用正式合成与字幕轨。需要空间、材质或摄影信息时使用Blender。main 以 narrative_version=1 和 narrative_manifest 登记二维、三维及混合镜头。正式 IDC 制作按[视觉精修校验](references/production-baseline.md#视觉精修校验)绑定实际看片的源资产和封存帧。该路径使用独立镜头清单，不套用旧object_stage对象数、1—8镜头或舞台槽；从 [Blender交接](references/blender-handoff.md) 的最小可执行格式开始，保留.blend、依赖、母版序列、代理与缓存身份。全局24fps整数区间[start,end)，局部Blender从1起；共享绝对边界只帧化一次。1920×1080原比例主视觉，关键内容在y904上方，公共字幕轨y904—1080独立覆盖；完整镜头层不自动减亮、套渐变、改色或追加CSS运镜。PNG母版显示变换只应用一次，位深／色彩／SDR转换以实际往返检查为准。
 6. **声音设计。** 从联合预演开始决定音乐／环境音／音效的进入、退出和留白，与摄影、图形共享事件及帧源；落实到实际声轨，不以文字计划或随机选曲代替设计。可用核验免费成品池，以relative_db=-19、duck_db=2作为初始参考；原速、按实际人声能量平滑避让，逐段检查口播清晰。环境音／音效保留来源与身份，不每次动作加音、不冒充现场。图形、声音与三维分别缓存；相机变化须同步重导投影并复查版面，主动绑定节拍的声画改动须联合复审。
 7. **实际运行。** 按 [本地运行](references/local-runtime.md) 检查渲染依赖和所选音频分支，执行 `scripts/production.py new` 或 `scripts/production.py revalidate`；具体Blender生产与恢复命令见交接参考。external_final不要求TTS环境。总帧数向上覆盖音频尾音，不能截音、重复拉速或为视觉重录；目标时长与锁定口播冲突时先保留音频延长画面，有明确限制再处理冲突。缺帧、混入旧缓存、身份不符、代理冒充母版时拒绝正式交付。
 8. **分层验收与交付。** 核对事实、来源与隐喻边界；检查完整解码、整数帧映射、字幕末帧覆盖、长句字形、对比度、保护区、材质色彩及缓存恢复。实际看图及带声预演，检查能否辨认主体、复述变化原因／结果与未证明事项；失败返回设计或联动层修正，不能靠增强运镜掩盖专业对象缺失。完整观看、耳机／普通扬声器试听、技术与用户认可分别记录；PNG解码、播放ended不替代观赏或听感验收。启用稳定日更门槛时，再按回执分开记录人工观看、人工试听、手机、耳机、扬声器、观众复述、跨机复现和用户认可，缺失层级保留 `not_run` 或 `blocked`，不计算为稳定通过。价值评估主记录另行绑定本次稿件或媒体身份，分别写作品侧分级、观众效果、未知项、代价和复评条件。交付消息同时给出已核验标题和可选互动文案。手动复盘仅在用户明确发起后进行。短段截取身份与完整冻结母版分开，不截尾音冒称全片一致。实际给用户文件后再记录交付、幂等采用；候选／内部冻结稿不提前占用采用台账。

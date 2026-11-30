@@ -4,6 +4,8 @@
 
 ## 当前焦点
 
+EXP-11 已将 main 的正式 IDC 混合镜头验收接入公开样例。后续同步从干净检出复跑，以实际 Windows 工作流和独立公开声音检查为证。详见[同步记录](progress/2026-11-30-main-reproduction.md)与[运行步骤](../examples/main-reproduction/README.md)。
+
 PROD-01 已由会话 `01a1f934-d7a6-7220-961c-5ab5fcae26d1` 实际制作并交付新一期《十八面镜子，一束星光》，主题为韦布望远镜2022年分段镜校准，采用“现象—误判—相位—全仪器边界”结构。完整命令、来源、设计、预演、整片、返修与限制见[本期进度](progress/2026-11-20-prod-01-webb.md)。没有用旧IDC／cavern片或REP-09阶段认可替代本片验收。
 
 本地权威作业根：`<MEDIA_WORK_ROOT>/jobs/2026-11-20/prod-01-webb/`。

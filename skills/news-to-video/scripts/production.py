@@ -1,4 +1,5 @@
 """Make new news programmes or revalidate existing deliveries with one baseline."""
+
 import argparse
 import json
 import os
@@ -15,6 +16,7 @@ from production_contract import (
 )
 
 RUNTIME = Path.home() / ".cache/news-to-video/runtime.json"
+PRODUCTION_TRACK = "main"
 
 
 def locked_script(editorial, project):
@@ -23,18 +25,24 @@ def locked_script(editorial, project):
     stage = state.get("stage_receipts", {}).get("editorial_locked")
     identity = state.get("draft")
     if not stage or not identity or state.get("delivery_receipts"):
-        raise ValueError("New production needs an editorial lock and an undelivered episode")
+        raise ValueError(
+            "New production needs an editorial lock and an undelivered episode"
+        )
     verify_identity(identity)
     draft = read_json(identity["path"])
     if draft["episode_id"] != state["episode_id"]:
         raise ValueError("Locked draft belongs to a different episode")
     segments = [item for scene in project["scenes"] for item in scene["segments"]]
     for field in ("text", "spoken"):
+
         def words(units):
             text = "".join(unit.get(field, unit["text"]) for unit in units)
             return "".join(re.findall(r"\w", text))
+
         if words(draft["paragraphs"]) != words(segments):
-            raise ValueError(f"Production {field} differs from the locked editorial draft")
+            raise ValueError(
+                f"Production {field} differs from the locked editorial draft"
+            )
     return identity
 
 
@@ -62,7 +70,10 @@ def freeze_narration(project, project_path, baseline, runtime_path):
     _, _, _, cues, _, processing = prepare_narration(
         narration, read_json(runtime_path), cache, project_path.parent, audio, 24
     )
-    if (processing["voice_id"], processing["backend"]) != (voice["id"], voice["backend"]):
+    if (processing["voice_id"], processing["backend"]) != (
+        voice["id"],
+        voice["backend"],
+    ):
         raise ValueError("Generated voice identity differs from the selected baseline")
     wave = audio / "voice.wav"
     info = soundfile.info(wave)
@@ -76,13 +87,16 @@ def freeze_narration(project, project_path, baseline, runtime_path):
         "cue_count": len(cues),
     }
     atomic_json(audio / "freeze-receipt.json", receipt)
-    atomic_json(audio / "voice-config.json", {
-        **{key: value for key, value in receipt.items() if key != "cue_count"},
-        "mode": "external_final",
-        "path": "audio/voice.wav",
-        "cues": "audio/cues.json",
-        "playback_rate": 1.0,
-    })
+    atomic_json(
+        audio / "voice-config.json",
+        {
+            **{key: value for key, value in receipt.items() if key != "cue_count"},
+            "mode": "external_final",
+            "path": "audio/voice.wav",
+            "cues": "audio/cues.json",
+            "playback_rate": 1.0,
+        },
+    )
     return receipt
 
 
@@ -105,9 +119,15 @@ def compose(args, editorial, baseline):
     if args.mode == "new":
         binding["draft"] = locked_script(editorial, project)
     inputs = verify_delivery_inputs(project, args.project, editorial, baseline)
-    options = render.argument_parser().parse_args([
-        str(args.project), "--output", str(args.output), "--runtime", str(args.runtime),
-    ])
+    options = render.argument_parser().parse_args(
+        [
+            str(args.project),
+            "--output",
+            str(args.output),
+            "--runtime",
+            str(args.runtime),
+        ]
+    )
     with render_storage(args.project, args.output, args.min_free_bytes) as job:
         # A complete output is immutable. An interrupted render may resume with the same inputs.
         receipt_path = args.output / "production-receipt.json"
@@ -117,17 +137,23 @@ def compose(args, editorial, baseline):
         expected = {**binding, "inputs": inputs, "baseline": baseline.identity()}
         if pending.exists():
             if read_json(pending) != expected:
-                raise ValueError("Interrupted output belongs to different production inputs")
+                raise ValueError(
+                    "Interrupted output belongs to different production inputs"
+                )
         else:
             if any(
                 (args.output / name).exists()
                 for name in ("video.mp4", "project.json", "validation.json")
             ):
-                raise ValueError("Existing media requires a fresh production output path")
+                raise ValueError(
+                    "Existing media requires a fresh production output path"
+                )
             atomic_json(pending, expected)
         render.run(
-            options, reclaim_narrative_stage=job is not None,
+            options,
+            reclaim_narrative_stage=job is not None,
             production_context=baseline.identity(),
+            visual_review=inputs.get("visual_review"),
         )
         if read_editorial(args.episode).binding() != editorial.binding():
             raise ValueError("Editorial bindings changed while rendering")
@@ -144,6 +170,7 @@ def compose(args, editorial, baseline):
         rail = validation["remotion_editorial"]
         if (
             validation.get("production_baseline") != baseline.identity()
+            or validation.get("visual_refinement") != inputs.get("visual_review")
             or not validation["full_decode_passed"]
             or frozen.get("sha256") != inputs["frozen_audio"]["sha256"]
             or frozen.get("cue_sha256") != inputs["cues"]["sha256"]
@@ -157,7 +184,13 @@ def compose(args, editorial, baseline):
             raise ValueError("Composition receipt differs from actual baseline inputs")
         artifacts = {
             name: file_identity(args.output / name)
-            for name in ("video.mp4", "captions.srt", "voice.wav", "timeline.json", "validation.json")
+            for name in (
+                "video.mp4",
+                "captions.srt",
+                "voice.wav",
+                "timeline.json",
+                "validation.json",
+            )
         }
         if artifacts["voice.wav"]["sha256"] != frozen["sha256"]:
             raise ValueError("Delivered voice bytes differ from the frozen input")
@@ -166,6 +199,7 @@ def compose(args, editorial, baseline):
         receipt = {
             "schema_version": 1,
             "kind": "production_delivery",
+            "production_track": PRODUCTION_TRACK,
             "mode": args.mode,
             **expected,
             "artifacts": artifacts,
@@ -186,9 +220,11 @@ def main():
             continue
         command.add_argument("--project", type=Path, required=True)
         command.add_argument("--output", type=Path)
-        command.add_argument("--runtime", type=Path, default=Path(
-            os.environ.get("NEWS_TO_VIDEO_RUNTIME", RUNTIME)
-        ))
+        command.add_argument(
+            "--runtime",
+            type=Path,
+            default=Path(os.environ.get("NEWS_TO_VIDEO_RUNTIME", RUNTIME)),
+        )
         command.add_argument("--min-free-bytes", type=int)
         command.add_argument("--freeze", action="store_true")
         if mode == "revalidate":
@@ -202,7 +238,9 @@ def main():
         editorial = read_editorial(args.episode.resolve())
         if args.mode == "probe":
             result = {
-                **baseline.identity(), "episode_id": editorial.episode["episode_id"],
+                "production_track": PRODUCTION_TRACK,
+                **baseline.identity(),
+                "episode_id": editorial.episode["episode_id"],
                 **editorial.binding(),
             }
         else:

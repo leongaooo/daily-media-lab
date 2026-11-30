@@ -1,4 +1,5 @@
 """Resolve installed baselines and verify the editorial and audiovisual inputs."""
+
 from dataclasses import dataclass
 import hashlib
 import json
@@ -6,7 +7,13 @@ from pathlib import Path
 import re
 
 from daily_editorial import validate_plan
-from episode import file_identity, read_json, validate_package, verify_identity
+from episode import (
+    file_identity,
+    read_json,
+    validate_animatic_receipt,
+    validate_package,
+    verify_identity,
+)
 
 ASSETS = Path(__file__).resolve().parents[1] / "assets"
 BASELINE_NAME = "production-baseline.json"
@@ -51,7 +58,11 @@ def resolve_baseline(explicit=None, checksum=None):
         raise ValueError("Production baseline checksum mismatch")
     baseline = json.loads(raw.decode("utf-8-sig"))
     version = baseline.get("version")
-    if baseline.get("schema_version") != 1 or not isinstance(version, str) or not version:
+    if (
+        baseline.get("schema_version") != 1
+        or not isinstance(version, str)
+        or not version
+    ):
         raise ValueError("Unsupported production baseline version")
     if explicit is None and active.get("version") != version:
         raise ValueError("Active production baseline version differs from the payload")
@@ -66,7 +77,9 @@ def resolve_baseline(explicit=None, checksum=None):
         raise ValueError("Unsupported production visual consumer")
     if baseline["voice"]["playback_rate"] != 1.0:
         raise ValueError("Production final narration must play at 1.0")
-    return Baseline(expected_path, checksum, baseline, "active" if explicit is None else "candidate")
+    return Baseline(
+        expected_path, checksum, baseline, "active" if explicit is None else "candidate"
+    )
 
 
 @dataclass(frozen=True)
@@ -111,8 +124,13 @@ def read_editorial(episode_path):
     for receipt in packages:
         verify_identity({key: receipt[key] for key in ("path", "bytes", "sha256")})
         package = validate_package(read_json(receipt["path"]))
-        if (receipt["package_id"], receipt["domain"]) != (package["package_id"], package["domain"]):
-            raise ValueError("Editorial package receipt disagrees with package identity")
+        if (receipt["package_id"], receipt["domain"]) != (
+            package["package_id"],
+            package["domain"],
+        ):
+            raise ValueError(
+                "Editorial package receipt disagrees with package identity"
+            )
         for item in package["news"]:
             for source in item["evidence"]:
                 key = source["evidence_id"]
@@ -128,7 +146,9 @@ def read_editorial(episode_path):
     if sorted(plan["editorial_package_ids"]) != sorted(set(package_ids)):
         raise ValueError("Editorial plan package IDs differ from the episode")
     if sorted(plan["evidence_ids"]) != sorted(evidence):
-        raise ValueError("Editorial plan evidence IDs differ from the registered packages")
+        raise ValueError(
+            "Editorial plan evidence IDs differ from the registered packages"
+        )
     return Editorial(episode, identity, plan, packages, evidence, claims)
 
 
@@ -138,7 +158,9 @@ def require_sources(project, editorial):
     if len(source_urls) != len(sources) or source_urls != {
         key: record["url"] for key, record in editorial.evidence.items()
     }:
-        raise ValueError("Production project evidence IDs or URLs do not match the episode")
+        raise ValueError(
+            "Production project evidence IDs or URLs do not match the episode"
+        )
 
 
 def require_caption_text(scenes, baseline):
@@ -153,13 +175,168 @@ def require_caption_text(scenes, baseline):
             raise ValueError(f"Cue {number} exceeds {limit} visible characters")
 
 
+def verify_visual_refinement(
+    project, root, editorial, manifest, manifest_base, voice, baseline
+):
+    """Bind the IDC visual choices to source files and an encoded voiced preview."""
+    plan = project.get("visual_refinement")
+    if plan is None and not any(
+        package["domain"] == "idc" for package in editorial.packages
+    ):
+        return None
+    if not isinstance(plan, dict) or not isinstance(plan.get("shots"), list):
+        raise ValueError("Visual refinement needs reviewed 2D and 3D shot choices")
+    reason = plan.get("three_d_omission_reason")
+    if reason is not None and (not isinstance(reason, str) or not reason.strip()):
+        raise ValueError("Explain the editorial reason for omitting 3D")
+    receipt_name = project.get("animatic_review_receipt")
+    if not isinstance(receipt_name, str) or not receipt_name.strip():
+        raise ValueError("Visual refinement requires a voiced animatic_review_receipt")
+    receipt_path = root / receipt_name
+    preview = validate_animatic_receipt(receipt_path, editorial.episode["episode_id"])
+    if (
+        preview["visual_path"] != "narrative_v1"
+        or preview["voice_window"]["source"]["sha256"] != voice["sha256"]
+        or preview["baseline"]["sha256"] != baseline.sha256
+    ):
+        raise ValueError(
+            "Visual refinement preview must use the selected baseline, narrative and frozen voice"
+        )
+    preview_path = Path(preview["project"]["path"])
+    preview_project = read_json(preview_path)
+    from narrative_media import frame_paths
+
+    preview_manifest_path = preview_path.parent / preview_project["narrative_manifest"]
+    preview_manifest = read_json(preview_manifest_path)
+    preview_base = preview_manifest_path.parent
+    preview_validation = read_json(preview["validation"]["path"])
+    encoded_masters = preview_validation.get("sealed_masters", {})
+    if encoded_masters.get("manifest") != file_identity(preview_manifest_path):
+        raise ValueError("Voiced preview must bind the manifest consumed in the encode")
+    preview_offset = round(
+        preview["voice_window"]["start_sample"] * 24 / voice["sample_rate"]
+    )
+    preview_motion = read_json(preview["motion_report"]["path"])
+    rendered_ranges = {
+        shot["shot_id"]: (shot["start_frame"], shot["end_frame"])
+        for shot in preview_motion["narrative_shots"]
+    }
+    preview_shots = {shot["shot_id"]: shot for shot in preview_manifest["shots"]}
+    observed = {item["shot_id"] for item in preview["observations"]}
+    delivery_shots = {shot["shot_id"]: shot for shot in manifest["shots"]}
+    modes = set()
+    seen = set()
+    checked_frames = set()
+    for choice in plan["shots"]:
+        if not isinstance(choice, dict):
+            raise ValueError("Visual refinement choices must be shot records")
+        shot_id, mode = choice.get("shot_id"), choice.get("mode")
+        asset = choice.get("asset")
+        if (
+            not isinstance(shot_id, str)
+            or mode not in ("2d", "3d")
+            or not isinstance(asset, str)
+            or not asset
+            or (shot_id, mode) in seen
+        ):
+            raise ValueError(
+                "Each visual refinement choice needs a unique shot, mode and asset"
+            )
+        if (
+            shot_id not in observed
+            or shot_id not in delivery_shots
+            or shot_id not in preview_shots
+        ):
+            raise ValueError(
+                f"Visual refinement shot {shot_id} must be observed in the voiced preview and used in delivery"
+            )
+        delivery = delivery_shots[shot_id]
+        sampled = preview_shots[shot_id]
+        delivery_assets = {
+            item["path"]: item["sha256"]
+            for item in [delivery["source"], *delivery["dependencies"]]
+        }
+        preview_assets = {
+            item["sha256"] for item in [sampled["source"], *sampled["dependencies"]]
+        }
+        extension = Path(asset).suffix.lower()
+        valid_extensions = (
+            {".svg", ".tsx", ".jsx", ".py"} if mode == "2d" else {".blend"}
+        )
+        if (
+            extension not in valid_extensions
+            or delivery_assets.get(asset) not in preview_assets
+        ):
+            raise ValueError(
+                f"Visual refinement shot {shot_id} needs a shared editable {mode} source"
+            )
+        if mode == "3d" and asset != delivery["source"]["path"]:
+            raise ValueError(
+                f"Visual refinement shot {shot_id} must use Blender as its 3D source"
+            )
+        if shot_id not in checked_frames:
+            if rendered_ranges.get(shot_id) != (
+                sampled["start_frame"],
+                sampled["end_frame"],
+            ):
+                raise ValueError(
+                    f"Voiced preview did not render the planned range for {shot_id}"
+                )
+            first = preview_offset + sampled["start_frame"] - delivery["start_frame"]
+            last = preview_offset + sampled["end_frame"] - delivery["start_frame"]
+            delivery_frames = frame_paths(delivery, manifest_base)
+            if not 0 <= first < last <= len(delivery_frames):
+                raise ValueError(
+                    f"Voiced preview range does not match delivery shot {shot_id}"
+                )
+            sampled_receipt = preview_base / sampled["receipt"]
+            if encoded_masters.get("receipts", {}).get(shot_id) != file_identity(
+                sampled_receipt
+            ):
+                raise ValueError(
+                    f"Voiced preview seal changed after encoding for shot {shot_id}"
+                )
+            preview_hashes = read_json(sampled_receipt)["frames"]
+            delivery_hashes = read_json(manifest_base / delivery["receipt"])["frames"]
+            reviewed = [
+                preview_hashes[path.relative_to(preview_base).as_posix()]
+                for path in frame_paths(sampled, preview_base)
+            ]
+            planned = [
+                delivery_hashes[path.relative_to(manifest_base).as_posix()]
+                for path in delivery_frames[first:last]
+            ]
+            if reviewed != planned:
+                raise ValueError(
+                    f"Voiced preview uses different sealed pixels for shot {shot_id}"
+                )
+            checked_frames.add(shot_id)
+        seen.add((shot_id, mode))
+        modes.add(mode)
+    if "2d" not in modes or ("3d" not in modes and reason is None):
+        raise ValueError(
+            "Visual refinement needs an observed 2D shot and an observed 3D shot or a specific editorial omission reason"
+        )
+    if "3d" in modes and reason is not None:
+        raise ValueError("3D omission reason conflicts with a reviewed 3D shot")
+    return {
+        "animatic": file_identity(receipt_path),
+        "preview": preview["preview"],
+        "visual_path": preview["visual_path"],
+        "shots": plan["shots"],
+        "three_d_omission_reason": reason,
+    }
+
+
 def verify_delivery_inputs(project, project_path, editorial, baseline):
     """Run the same audio and narrative consumers used by the final composition."""
     from frozen_audio import load_final
     from narrative_media import validate_manifest
 
     if {"production_binding", "baseline_id", "baseline_version"} & project.keys():
-        raise ValueError("Production baseline is selected by the entry, not the project")
+        raise ValueError(
+            "Production baseline is selected by the entry, not the project"
+        )
     if project.get("narrative_version") != 1:
         raise ValueError("Production requires a sealed narrative/master consumer")
     if project.get("editorial", {}).get("captions", "bottom_rail") != "bottom_rail":
@@ -169,7 +346,9 @@ def verify_delivery_inputs(project, project_path, editorial, baseline):
 
     voice = project.get("voice", {})
     if voice.get("mode") != "external_final" or voice.get("playback_rate") != 1.0:
-        raise ValueError("Production requires explicitly frozen dry audio at 1.0 playback")
+        raise ValueError(
+            "Production requires explicitly frozen dry audio at 1.0 playback"
+        )
     expected = baseline.document["voice"]
     processing = voice.get("processing_identity", {})
     if (
@@ -177,13 +356,17 @@ def verify_delivery_inputs(project, project_path, editorial, baseline):
         or processing.get("backend") != expected["backend"]
         or processing.get("playback", {}).get("speed") != expected["generation_speed"]
     ):
-        raise ValueError("Final dry audio processing identity differs from the baseline")
+        raise ValueError(
+            "Final dry audio processing identity differs from the baseline"
+        )
     root = project_path.parent
     frozen_receipt_path = root / "audio/freeze-receipt.json"
     frozen_receipt = read_json(frozen_receipt_path)
     for key in ("sha256", "sample_rate", "samples", "channels", "processing_identity"):
         if frozen_receipt[key] != voice[key]:
-            raise ValueError(f"Final dry audio does not match the generation receipt: {key}")
+            raise ValueError(
+                f"Final dry audio does not match the generation receipt: {key}"
+            )
     duration, _, _, cues, _, _, audio = load_final(project, root)
     max_seconds = baseline.document["captions"]["max_seconds"]
     for index, cue in enumerate(cues, start=1):
@@ -196,6 +379,9 @@ def verify_delivery_inputs(project, project_path, editorial, baseline):
     manifest = read_json(path)
     fps = baseline.document["frame"]["fps"]
     validate_manifest(manifest, path.parent, round(duration * fps), check_frames=False)
+    visual_review = verify_visual_refinement(
+        project, root, editorial, manifest, path.parent, voice, baseline
+    )
     for shot in manifest["shots"]:
         facts = shot["facts"]
         claim_ids = facts.get("claim_ids", [])
@@ -203,13 +389,16 @@ def verify_delivery_inputs(project, project_path, editorial, baseline):
             raise ValueError(f"Shot {shot['shot_id']} has unbound claims")
         supported = set().union(*(editorial.claims[key] for key in claim_ids))
         if set(facts["evidence_ids"]) != supported:
-            raise ValueError(f"Shot {shot['shot_id']} evidence does not support its claims")
+            raise ValueError(
+                f"Shot {shot['shot_id']} evidence does not support its claims"
+            )
     return {
         "project": file_identity(project_path),
         "frozen_audio": file_identity(audio),
         "freeze_receipt": file_identity(frozen_receipt_path),
         "cues": file_identity(root / voice["cues"]),
         "visual": file_identity(path),
+        **({"visual_review": visual_review} if visual_review is not None else {}),
         "master_receipts": [
             file_identity(path.parent / shot["receipt"]) for shot in manifest["shots"]
         ],
@@ -217,13 +406,16 @@ def verify_delivery_inputs(project, project_path, editorial, baseline):
         "cue_count": len(cues),
     }
 
+
 def require_registered_composition(episode_path, outputs):
     """Bind newly recorded compositions to the active entry's delivery receipt."""
     if not (ASSETS / ACTIVE_NAME).is_file():
         return
     baseline = resolve_baseline()
     editorial = read_editorial(episode_path)
-    videos = [identity for identity in outputs if Path(identity["path"]).suffix == ".mp4"]
+    videos = [
+        identity for identity in outputs if Path(identity["path"]).suffix == ".mp4"
+    ]
     if len(videos) != 1:
         raise ValueError("A production composition must register exactly one MP4")
     video = videos[0]
