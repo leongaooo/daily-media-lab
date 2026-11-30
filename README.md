@@ -18,7 +18,7 @@
 
 ### main 统一制作与公开复现 · 2026-11-30
 
-main 默认使用 B 版男声。经授权取得的原版参考在仓库外配置。固定样例显式选择公开叔傅干声，复验两镜混合画面、237 帧、两条字幕、完整解码和成片回执。正式 IDC 合成还核对已看片的二维与三维镜头、冻结干声和封存帧。[公开样例及支持矩阵](examples/main-reproduction/README.md) · [同步记录](docs/progress/2026-11-30-main-reproduction.md)
+main 与两镜复现脚本默认使用 B 版男声，经授权取得的原版参考在仓库外配置。公开 Windows CI 的 `uncle-fu-public-fixture` 使用叔傅干声，复验两镜混合画面、237 帧、两条字幕、完整解码和成片回执。[复现样例及支持矩阵](examples/main-reproduction/README.md) · [同步记录](docs/progress/2026-11-30-main-reproduction.md)
 
 ### 精修前集中审片 · 2026-11-28
 

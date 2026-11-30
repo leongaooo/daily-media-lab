@@ -1,4 +1,4 @@
-"""Run the public fixed-audio IDC fixture through the default production entry."""
+"""Rebuild the IDC fixture with default B narration or opt-in public frozen audio."""
 
 import argparse
 import json
@@ -28,6 +28,7 @@ from production_contract import resolve_baseline
 from svg_to_png import rasterize
 
 VOICE = REPO / "examples/public-voice-smoke"
+PUBLIC_VOICE = "qwen-uncle-fu-v1"
 EPISODE_ID = "public-main-reproduction"
 EVIDENCE_ID = "fixture-e1"
 CLAIM_ID = "fixture-c1"
@@ -51,14 +52,14 @@ def prepare_editorial(job, segments):
     package = read_json(REPO / "examples/three-media-minimal/evidence.json")
     item = package["news"][0]
     item["title"] = "公开制作复现"
-    item["delta"] = "Published fixed synthetic narration and its measured cue timeline."
+    item["delta"] = "Synthetic narration and its measured cue timeline."
     evidence = item["evidence"][0]
     evidence["url"] = evidence["url"].replace(
         "infrastructure/proposal", "media/fixture"
     )
     evidence["readable_excerpt"] = item["delta"]
     item["canonical_url"] = evidence["url"]
-    item["claims"][0]["text"] = "The public voice sample uses measured cue timing."
+    item["claims"][0]["text"] = "The sample uses measured cue timing."
     paragraphs = [
         {
             "paragraph_id": f"fixture-p{index}",
@@ -106,7 +107,7 @@ def prepare_editorial(job, segments):
         "expression": {
             "text": "Two cues",
             "visual": "Two mixed shots",
-            "sound": "Frozen public voice",
+            "sound": "Frozen narration",
             "structure": "Two states",
         },
         "interaction": {"type": "none"},
@@ -154,7 +155,7 @@ def prepare_editorial(job, segments):
     return [{"id": EVIDENCE_ID, "url": evidence["url"], "title": item["title"]}]
 
 
-def prepare_audio(job):
+def prepare_public_audio(job):
     audio = job / "audio"
     audio.mkdir()
     fixture_name = "voice-speed-1.15.wav"
@@ -334,7 +335,7 @@ def play(browser, video):
     }
 
 
-def inspect(output, job, shots, ffprobe):
+def inspect(output, job, shots, cues, ffprobe, fixed_audio):
     video = output / "video.mp4"
     probe = json.loads(
         call(
@@ -348,7 +349,9 @@ def inspect(output, job, shots, ffprobe):
         picture["height"],
         picture["r_frame_rate"],
         int(picture["nb_frames"]),
-    ) != ("h264", 1920, 1080, "24/1", 237) or audio["codec_name"] != "aac":
+    ) != ("h264", 1920, 1080, "24/1", shots[-1]["end_frame"]) or audio[
+        "codec_name"
+    ] != "aac":
         raise ValueError("Unexpected stream codecs, frame count or dimensions")
     call(
         FFMPEG,
@@ -369,23 +372,24 @@ def inspect(output, job, shots, ffprobe):
         file_identity(output / "voice.wav")["sha256"]
         != file_identity(job / "audio/voice.wav")["sha256"]
     ):
-        raise ValueError("Delivery dry voice differs from the checked-in WAV")
+        raise ValueError("Delivery dry voice differs from the frozen WAV")
     subtitles = (output / "captions.srt").read_text(encoding="utf-8-sig").strip()
-    expected_text = [cue["text"] for cue in read_json(VOICE / "timeline.json")]
-    official_boundaries = (
-        "00:00:00,000 --> 00:00:03,333",
-        "00:00:03,333 --> 00:00:09,875",
-    )
+    if fixed_audio and [(s["start_frame"], s["end_frame"]) for s in shots] != [
+        (0, 80),
+        (80, 237),
+    ]:
+        raise ValueError("Public frozen cue boundaries changed")
+
+    def stamp(frame):
+        seconds, milliseconds = divmod(round(frame * 1000 / 24), 1000)
+        return f"00:00:{seconds:02d},{milliseconds:03d}"
+
     expected_srt = "\n\n".join(
-        f"{number}\n{timing}\n{caption}"
-        for number, (timing, caption) in enumerate(
-            zip(official_boundaries, expected_text, strict=True), start=1
-        )
+        f"{number}\n{stamp(shot['start_frame'])} --> {stamp(shot['end_frame'])}\n{cue['text']}"
+        for number, (shot, cue) in enumerate(zip(shots, cues, strict=True), start=1)
     )
-    # The formal renderer quantizes the historic source cue (3.3435 s)
-    # to integer frame 80. Verify the emitted frame-aligned SRT.
     if subtitles != expected_srt:
-        raise ValueError("SRT differs from the fixed, frame-aligned captions")
+        raise ValueError("SRT differs from the frame-aligned captions")
 
     review = output / "samples"
     review.mkdir()
@@ -445,8 +449,17 @@ def inspect(output, job, shots, ffprobe):
 
 def run(args):
     baseline = resolve_baseline()
-    if baseline.narration()["id"] != "b-male-v1":
+    default_voice = baseline.narration()["id"]
+    if default_voice != "b-male-v1":
         raise ValueError("The active baseline must default to B voice")
+    fixed_audio = args.voice == PUBLIC_VOICE
+    if not fixed_audio and args.runtime is None:
+        raise ValueError(
+            "Default B narration requires --runtime with the authorized B reference"
+        )
+    if fixed_audio and args.runtime is not None:
+        raise ValueError("The fixed public audio already includes its frozen narration")
+    expected_voice = PUBLIC_VOICE if fixed_audio else default_voice
     job = args.job.resolve()
     job.mkdir(parents=True, exist_ok=False)
     runtime = job / "runtime.json"
@@ -459,9 +472,35 @@ def run(args):
         },
     )
     os.environ["NEWS_TO_VIDEO_BROWSER"] = str(args.browser)
-    cues, voice = prepare_audio(job)
     scenes = read_json(VOICE / "project.json")["scenes"]
+    if not fixed_audio:
+        # The public sample describes a voice that uses no private reference.
+        # Keep the same two-shot structure with wording valid for B synthesis.
+        scenes[0]["segments"] = [
+            {"text": "这是制作流程的复现样本。"},
+            {"text": "字幕按实际语音长度生成，并与画面的两个阶段对齐。"},
+        ]
     sources = prepare_editorial(job, scenes[0]["segments"])
+    if fixed_audio:
+        cues, voice = prepare_public_audio(job)
+    else:
+        narration = job / "narration.json"
+        atomic_json(narration, {"title": "制作流程复现", "scenes": scenes})
+        script(
+            "production",
+            "new",
+            "--episode",
+            job / "episode.json",
+            "--project",
+            narration,
+            "--runtime",
+            args.runtime,
+            "--freeze",
+        )
+        cues = read_json(job / "audio/cues.json")
+        voice = read_json(job / "audio/voice-config.json")
+    if voice["processing_identity"]["voice_id"] != expected_voice:
+        raise ValueError(f"Frozen audio does not use {expected_voice}")
     shots, choices = make_shots(job, args.blender, args.font, cues)
     preview_project = job / "preview-project.json"
     project = {
@@ -487,7 +526,7 @@ def run(args):
         "--runtime",
         runtime,
     )
-    preview_metrics = inspect(preview, job, shots, args.ffprobe)
+    preview_metrics = inspect(preview, job, shots, cues, args.ffprobe, fixed_audio)
     (preview / "player.html").write_text("<video></video>", encoding="utf-8")
     video = preview / "video.mp4"
     playback = play(args.browser, video)
@@ -503,7 +542,7 @@ def run(args):
             "baseline_id": baseline.document["version"],
             "baseline": file_identity(baseline.path),
             "scope": {
-                "semantic_goal": "Two mixed states with a fixed public voice.",
+                "semantic_goal": "Two mixed states timed to the frozen narration.",
                 "scenes": [0],
                 "evidence_ids": [EVIDENCE_ID],
             },
@@ -542,6 +581,7 @@ def run(args):
     project_path = job / "project.json"
     atomic_json(project_path, project)
     output = job / "delivery"
+    voice_option = ("--voice", PUBLIC_VOICE) if fixed_audio else ()
     script(
         "production",
         "new",
@@ -553,18 +593,17 @@ def run(args):
         output,
         "--runtime",
         runtime,
-        "--voice",
-        "qwen-uncle-fu-v1",
+        *voice_option,
     )
-    final_metrics = inspect(output, job, shots, args.ffprobe)
+    final_metrics = inspect(output, job, shots, cues, args.ffprobe, fixed_audio)
     receipt = read_json(output / "production-receipt.json")
     if (
         receipt["production_track"] != "main"
         or receipt["baseline"] != baseline.identity()
-        or receipt["selected_voice"] != "qwen-uncle-fu-v1"
+        or receipt["selected_voice"] != expected_voice
     ):
         raise ValueError(
-            "The default production entry did not select the active main baseline"
+            "Delivery differs from the active main baseline or requested voice"
         )
     atomic_json(
         job / "reproduction.json",
@@ -586,10 +625,10 @@ def run(args):
                 "sha256": file_identity(args.font)["sha256"],
             },
             "baseline": receipt["baseline"],
-            "default_voice": baseline.narration()["id"],
+            "default_voice": default_voice,
             "fixture_voice": receipt["selected_voice"],
-            "frames": 237,
-            "cues": 2,
+            "frames": receipt["inputs"]["frame_count"],
+            "cues": receipt["inputs"]["cue_count"],
             "frozen_audio_sha256": wave["sha256"],
             "full_decode": True,
             "preview_frame_metrics": preview_metrics,
@@ -602,6 +641,10 @@ def run(args):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--runtime", type=lambda value: Path(value).resolve())
+    parser.add_argument(
+        "--voice", choices=[PUBLIC_VOICE], help="Use the published fixed WAV"
+    )
     for argument in ("job", "blender", "font", "ffprobe", "remotion", "browser"):
         parser.add_argument(
             f"--{argument}", required=True, type=lambda value: Path(value).resolve()

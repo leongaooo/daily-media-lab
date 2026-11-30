@@ -4,7 +4,7 @@
 
 ## 当前焦点
 
-EXP-11 已将 main 的正式 IDC 混合镜头验收接入公开样例。基线默认 B 版男声，固定样例显式选择有公开分发依据的叔傅干声。以实际 Windows 工作流和对应提交的回执为准。详见[同步记录](progress/2026-11-30-main-reproduction.md)与[运行步骤](../examples/main-reproduction/README.md)。
+EXP-11 已将 main 的正式 IDC 混合镜头验收接入复现样例。基线和样例脚本默认 B 版男声，公开 Windows CI 显式选择叔傅，并以音色命名 Artifact。历史 `c98a485` 下载包的 B 版试听验收失败。详见[同步记录](progress/2026-11-30-main-reproduction.md)与[运行步骤](../examples/main-reproduction/README.md)。
 
 PROD-01 已由会话 `01a1f934-d7a6-7220-961c-5ab5fcae26d1` 实际制作并交付新一期《十八面镜子，一束星光》，主题为韦布望远镜2022年分段镜校准，采用“现象—误判—相位—全仪器边界”结构。完整命令、来源、设计、预演、整片、返修与限制见[本期进度](progress/2026-11-20-prod-01-webb.md)。没有用旧IDC／cavern片或REP-09阶段认可替代本片验收。
 

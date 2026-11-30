@@ -49,7 +49,7 @@ jobs:
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
           }
 
-      - name: Verify the B-voice default and rebuild the opt-in public fixture
+      - name: Rebuild the public fixture with published Uncle Fu audio
         run: |
           $fixture = "$env:RUNNER_TEMP/main-reproduction"
           python examples/main-reproduction/run.py --job $fixture `
@@ -57,13 +57,22 @@ jobs:
             --font "$env:RUNNER_TEMP/NotoSansCJKsc-Regular.otf" `
             --ffprobe (Get-Command ffprobe.exe).Source `
             --remotion "$env:RUNNER_TEMP/remotion" `
-            --browser "$env:ProgramFiles/Google/Chrome/Application/chrome.exe"
+            --browser "$env:ProgramFiles/Google/Chrome/Application/chrome.exe" `
+            --voice qwen-uncle-fu-v1
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          Get-Content "$fixture/reproduction.json"
+          $report = Get-Content -Raw "$fixture/reproduction.json" | ConvertFrom-Json
+          if ($report.default_voice -ne 'b-male-v1' -or $report.fixture_voice -ne 'qwen-uncle-fu-v1') {
+            throw 'Production default or actual public fixture voice differs from the workflow contract'
+          }
+          @(
+            '### Public media fixture'
+            'Actual narration: `qwen-uncle-fu-v1` (Uncle Fu, published frozen WAV).'
+            'B-voice check: active default configuration only.'
+          ) | Add-Content -Path $env:GITHUB_STEP_SUMMARY -Encoding utf8
 
       - uses: actions/upload-artifact@v4
         with:
-          name: main-reproduction-${{ github.sha }}
+          name: uncle-fu-public-fixture-${{ github.sha }}
           if-no-files-found: error
           path: |
             ${{ runner.temp }}/main-reproduction/reproduction.json

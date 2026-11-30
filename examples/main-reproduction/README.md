@@ -1,8 +1,8 @@
-# 复现 main 的公开固定样例
+# 复现 main 的两镜样例
 
 两句已公开的叔傅合成干声驱动两个合成镜头。每镜同时包含 Blender 实际渲染的三维背景和原创 SVG 状态图。样例代码与图形采用仓库 MIT 许可。冻结 WAV 的来源与许可见[公开声音样例](../public-voice-smoke/README.md)和[第三方许可](../../THIRD_PARTY_NOTICES.md)。Noto 字体遵照 [SIL OFL](https://github.com/notofonts/noto-cjk/blob/Sans2.004/Sans/LICENSE)。
 
-样例先核对当前 main 默认音色为 `b-male-v1`，再通过 `--voice qwen-uncle-fu-v1` 选择公开冻结干声。回执分别记录默认和实际样例音色。
+脚本默认用 `b-male-v1` 实际合成两句中性文案，按实测 cue 重建同一套 Blender 与 SVG 镜头。默认调用需要 `--runtime` 指向经授权的 B 版运行配置。公开 Windows CI 显式传入 `--voice qwen-uncle-fu-v1`，使用已公开的叔傅干声，Artifact 名称以 `uncle-fu-public-fixture-` 开头。验收视频的声音时，读取 `production-receipt.json` 的 `selected_voice` 或 `reproduction.json` 的 `fixture_voice`。
 
 ## 支持矩阵
 
@@ -34,8 +34,10 @@ npm.cmd install --prefix "$work/remotion" --no-audit --no-fund '@remotion/cli@4.
 
 & $py examples/main-reproduction/run.py --job "$work/main-reproduction" `
   --blender $blender --font $font --ffprobe $ffprobe `
-  --remotion "$work/remotion" --browser $chrome
+  --remotion "$work/remotion" --browser $chrome --voice qwen-uncle-fu-v1
 ```
+
+验证默认 B 版时，将最后的 `--voice qwen-uncle-fu-v1` 换成 `--runtime $bRuntime`，其中 `$bRuntime` 指向已配置的 B 版 runtime JSON。使用新作业目录，核对 `selected_voice` 为 `b-male-v1`，再播放该目录的 `delivery/video.mp4`。
 
 每步成功后继续。失败时阅读对应错误，使用新的空作业目录重跑。脚本依次建立锁稿、渲染并封存母版、生成带声样片、在 Chrome 上原速播放并检查编码抽帧，再调用 `production.py new` 读取当前生效基线。输出包括 `delivery/video.mp4`、`delivery/captions.srt`、两镜前中后六张抽帧、制作回执与 `reproduction.json`。
 

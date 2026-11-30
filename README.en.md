@@ -18,7 +18,7 @@ If you want to make regular content for your project, team, or community, you ar
 
 ### Main production and public reproduction · 2026-11-30
 
-Main now defaults to the locally used B voice (`b-male-v1`). The original reference is configured outside the repository with permission. The public fixture explicitly selects Uncle Fu. The formal IDC entry checks the reviewed 2D and 3D sources, frozen narration, and sealed frames. The fixed public fixture combines two mixed shots with the published Uncle Fu voice and checks all 237 frames, two captions, full decoding, and the production receipt. [Fixture and support matrix](examples/main-reproduction/README.md) · [Synchronization record](docs/progress/2026-11-30-main-reproduction.md)
+Main and the two-shot reproduction script default to the B voice (`b-male-v1`) with an authorized reference configured outside the repository. Public Windows CI publishes `uncle-fu-public-fixture`, which uses the published Uncle Fu recording and checks 237 frames, two captions, full decoding, and the production receipt. [Fixture and support matrix](examples/main-reproduction/README.md) · [Synchronization record](docs/progress/2026-11-30-main-reproduction.md)
 
 ### Key-scene review before refinement · 2026-11-28
 
