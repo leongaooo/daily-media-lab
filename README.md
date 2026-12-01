@@ -20,6 +20,10 @@
 
 日更在锁稿前标出片头进正文和正文进尾幕的切点。字幕先点明要看的对象和变化，画面给出对应线索。独立配乐支持原曲取段及半余弦淡入淡出。[实现与验证](docs/progress/2026-11-30-idc-bookend-continuity.md)
 
+### IDC 栏目包装与集中审片 · 2026-12-01
+
+制作基线 `2026.12.01-1` 已在本机和 GitHub main 启用。正式 IDC 入口校验独立首尾画面、配置的配乐源和交付字幕。当期六幕静音审片经放行后进入正式交付，公开 Windows CI 用静音合成样例复现。[里程碑记录](docs/progress/2026-12-01-idc-bookend-upgrade.md) · [公开样例](examples/main-reproduction/README.md)
+
 ### main 统一制作与公开复现 · 2026-11-30
 
 main 的新配音只使用 B 版男声。公开 Windows CI 发布带字幕的静音两镜样例，检查 Blender、SVG、237 帧、两条字幕及完整解码。[复现样例及支持矩阵](examples/main-reproduction/README.md) · [同步记录](docs/progress/2026-11-30-main-reproduction.md)
