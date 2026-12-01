@@ -4,8 +4,12 @@ import argparse
 import json
 import os
 from pathlib import Path
+from shutil import copyfile
 import re
+import subprocess
 import sys
+
+import idc_bookends
 
 from episode import atomic_json, file_identity, read_json, verify_identity
 from production_contract import (
@@ -118,12 +122,16 @@ def compose(args, editorial, baseline):
     project = read_json(args.project)
     if args.mode == "new":
         binding["draft"] = locked_script(editorial, project)
+    bookends = idc_bookends.prepare(
+        project, args.project.parent, editorial.packages, baseline, args.runtime
+    )
     inputs = verify_delivery_inputs(project, args.project, editorial, baseline)
+    render_output = args.output / "body" if bookends else args.output
     options = render.argument_parser().parse_args(
         [
             str(args.project),
             "--output",
-            str(args.output),
+            str(render_output),
             "--runtime",
             str(args.runtime),
         ]
@@ -140,6 +148,8 @@ def compose(args, editorial, baseline):
             "baseline": baseline.identity(),
             "selected_voice": baseline.document["voice"]["id"],
         }
+        if bookends:
+            expected["idc_bookends"] = bookends.inputs()
         if pending.exists():
             if read_json(pending) != expected:
                 raise ValueError(
@@ -170,7 +180,7 @@ def compose(args, editorial, baseline):
         current = resolve_baseline(args.baseline, args.baseline_sha256)
         if current.identity() != baseline.identity():
             raise ValueError("Effective baseline changed while rendering")
-        validation = read_json(args.output / "validation.json")
+        validation = read_json(render_output / "validation.json")
         frozen = validation.get("frozen_audio") or {}
         rail = validation["remotion_editorial"]
         if (
@@ -187,6 +197,33 @@ def compose(args, editorial, baseline):
             or rail["picture_frame_count"] != inputs["frame_count"]
         ):
             raise ValueError("Composition receipt differs from actual baseline inputs")
+        if bookends:
+            packaged = idc_bookends.compose(
+                bookends, render_output, args.output, validation
+            )
+            if bookends != idc_bookends.prepare(
+                read_json(args.project),
+                args.project.parent,
+                editorial.packages,
+                baseline,
+                args.runtime,
+            ):
+                raise ValueError("IDC bookend inputs changed during composition")
+            for name in ("voice.wav", "motion-report.json"):
+                copyfile(render_output / name, args.output / name)
+            validation["duration"] = packaged["frame_count"] / validation["fps"]
+            validation["encoded_metadata"]["duration"] = validation["duration"]
+            validation["remotion_editorial"]["picture_frame_count"] = packaged[
+                "frame_count"
+            ]
+            validation["idc_bookends"] = packaged
+            validation["artifacts"].update(
+                {
+                    name: file_identity(args.output / name)
+                    for name in validation["artifacts"]
+                }
+            )
+            atomic_json(args.output / "validation.json", validation)
         artifacts = {
             name: file_identity(args.output / name)
             for name in (
@@ -261,7 +298,13 @@ def main():
                 args.output = args.output.resolve()
                 result = compose(args, editorial, baseline)
         print(json.dumps(result, ensure_ascii=True), flush=True)
-    except (OSError, ValueError, KeyError, TypeError) as error:
+    except (
+        OSError,
+        ValueError,
+        KeyError,
+        TypeError,
+        subprocess.SubprocessError,
+    ) as error:
         print(str(error), file=sys.stderr)
         return 1
     return 0

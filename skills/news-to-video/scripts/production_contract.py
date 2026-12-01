@@ -80,6 +80,8 @@ def resolve_baseline(explicit=None, checksum=None):
         raise ValueError("Production only supports the B narration profile")
     if voice["playback_rate"] != 1.0 or voice.get("alternatives"):
         raise ValueError("Production expects one voice and final playback at 1.0")
+    if type(baseline.get("idc_bookends", False)) is not bool:
+        raise ValueError("Invalid IDC bookend baseline setting")
     return Baseline(
         expected_path, checksum, baseline, "active" if explicit is None else "candidate"
     )
@@ -178,6 +180,21 @@ def require_caption_text(scenes, baseline):
             raise ValueError(f"Cue {number} exceeds {limit} visible characters")
 
 
+def same_visual_baseline(preview, baseline):
+    if preview["baseline"]["sha256"] == baseline.sha256:
+        return True
+    if not baseline.document.get("idc_bookends"):
+        return False
+    # The new packaging occurs after the reviewed body. Other policy changes
+    # still require a preview under the selected baseline.
+    old = read_json(preview["baseline"]["path"])
+    candidate_body = {
+        key: value for key, value in baseline.document.items()
+        if key not in {"version", "idc_bookends"}
+    }
+    return {key: value for key, value in old.items() if key != "version"} == candidate_body
+
+
 def verify_visual_refinement(
     project, root, editorial, manifest, manifest_base, voice, baseline
 ):
@@ -200,7 +217,7 @@ def verify_visual_refinement(
     if (
         preview["visual_path"] != "narrative_v1"
         or preview["voice_window"]["source"]["sha256"] != voice["sha256"]
-        or preview["baseline"]["sha256"] != baseline.sha256
+        or not same_visual_baseline(preview, baseline)
     ):
         raise ValueError(
             "Visual refinement preview must use the selected baseline, narrative and frozen voice"
@@ -449,3 +466,14 @@ def require_registered_composition(episode_path, outputs):
         or validation.get("artifacts", {}).get("video.mp4") != video
     ):
         raise ValueError("Composed media does not match the production render receipt")
+
+    if baseline.document.get("idc_bookends") and any(
+        package["domain"] == "idc" for package in editorial.packages
+    ):
+        bookends = validation.get("idc_bookends", {})
+        if (
+            bookends.get("inputs") != receipt.get("idc_bookends")
+            or bookends.get("video") != video
+            or bookends.get("full_decode_passed") is not True
+        ):
+            raise ValueError("IDC composition needs a verified formal bookend delivery")
