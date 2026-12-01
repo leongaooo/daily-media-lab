@@ -20,6 +20,10 @@ If you want to make regular content for your project, team, or community, you ar
 
 The daily workflow plans the transitions into the main story and the closing sequence before locking the script. Captions direct viewers to a specific object or change visible on screen. Music tracks support source excerpts and separate half-cosine fades. [Implementation and verification](docs/progress/2026-11-30-idc-bookend-continuity.md)
 
+### IDC opening and closing and scene review · 2026-12-01
+
+Production baseline `2026.12.01-1` is active locally and on GitHub main. The IDC production entry verifies the separate opening and closing, configured music source, and delivery captions. The December 1 episode moved to formal delivery after approval of its six-scene silent review. Public Windows CI reproduces the workflow with a silent synthetic fixture. [Milestone record](docs/progress/2026-12-01-idc-bookend-upgrade.md) · [Public fixture](examples/main-reproduction/README.md)
+
 ### Main production and public reproduction · 2026-11-30
 
 Main uses the B voice for new narration. Public Windows CI publishes a silent, captioned two-shot fixture and checks Blender, SVG, 237 frames, two captions and full decoding. [Fixture and support matrix](examples/main-reproduction/README.md) · [Synchronization record](docs/progress/2026-11-30-main-reproduction.md)

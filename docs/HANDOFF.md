@@ -89,4 +89,4 @@ Blackbird 同画面对照在整期复渲后补齐。下次涉及主体动作、�
 
 ## IDC 栏目包装升级与 RD120 续验（2026-12-01）
 
-IDC 入口候选随 EXP-13 复验。按[升级执行顺序](../skills/news-to-video/references/production-baseline.md#升级执行顺序)核对候选成片和认可，再启用两侧默认入口。RD120 的 B r2 短段已获认可。下一次真实采用时登记镜头、成片、证据及投入，继续收集观众和设备验收。见[本批证据](progress/2026-12-01-idc-bookend-upgrade.md)。
+制作基线 2026.12.01-1 已在本机和 GitHub main 启用，12 月 1 日受管作业已走完六幕静音集中审片及正式交付。后续新作由 `production.py new` 继承生效基线。RD120 B r2 短段已获认可，遇到适配素材并实际采用时登记镜头、成片、证据、时间码及投入。观众复述和设备试听待采集。[本批证据](progress/2026-12-01-idc-bookend-upgrade.md)
