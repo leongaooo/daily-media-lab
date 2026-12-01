@@ -16,6 +16,10 @@ If you want to make regular content for your project, team, or community, you ar
 
 ## See the work
 
+### Daily editorial planning and first review · 2026-12-01
+
+Start from a concrete, sourced situation and explain how the action led to the outcome. The production team reviews and revises the draft first, then raises only the decisions that still need the user's judgment. [Trial acceptance and workflow](docs/progress/2026-12-01-exp14-daily-editorial.md)
+
 ### IDC programme transitions · 2026-11-30
 
 The daily workflow plans the transitions into the main story and the closing sequence before locking the script. Captions direct viewers to a specific object or change visible on screen. Music tracks support source excerpts and separate half-cosine fades. [Implementation and verification](docs/progress/2026-11-30-idc-bookend-continuity.md)

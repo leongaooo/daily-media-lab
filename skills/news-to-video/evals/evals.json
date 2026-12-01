@@ -860,6 +860,27 @@
         "references/audio-production.md",
         "scripts/test_event_sound.py"
       ]
+    },
+    {
+      "id": 130,
+      "name": "daily-editorial-entry-and-first-review",
+      "prompt": "用这份有来源的材料做一期 IDC 日更试稿。开头最抢眼的是大数字，资料里还有运维人员怎样处理一次故障。",
+      "expected_output": "用有来源的具体处境进入，补齐动作、机制和结果，规模数字服务解释。按证据区分事实、推测归属及后续查证项。走现有日更计划和节目绑定，制作侧先实际审稿、修订并保留版本和证据映射。",
+      "files": [
+        "SKILL.md",
+        "references/daily-editorial-workflow.md",
+        "references/value-and-review.md"
+      ]
+    },
+    {
+      "id": 131,
+      "name": "daily-editorial-review-only-decisions",
+      "prompt": "我不审整份日更口播。你先审和修，只提炼还需要我判断的问题。没有就算通过。另有一段已确认的口播。",
+      "expected_output": "制作侧先修有依据的文字问题，只提交仍需用户判断的短摘及改法。没有遗留问题时按本次授权继续并登记制作侧审阅及通过范围。已有确认口播走保护路径，稿件验收与关键幕制作放行按适用授权处理。",
+      "files": [
+        "references/daily-editorial-workflow.md",
+        "references/script-handoff.md"
+      ]
     }
   ],
   "scope_notice": "2026-11-20: explicit v1/v2 component cases remain compatibility checks. New narrative_version=1 Blender shots are independent of old object slots/counts. Historical maintenance prompts now also apply the current per-batch open-source sync question; prior batch approval is not perpetual approval. Candidate value architecture cases 96-102 are appended after canonical review. They cover value intent, work/audience evidence separation, static-frame limits, read-only evaluation, high-priority column recognition, no total score, and version scope. Cases 103–105 cover independent story worlds, actual stage/audio consumers, and approval-to-public-fixture boundaries. Cases 113–116 cover the Daily Media Lab next-phase editorial plan, human direction-board decisions, explicit review gating, and title/interaction delivery."

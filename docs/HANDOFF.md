@@ -4,6 +4,8 @@
 
 ## 当前焦点
 
+下一期 IDC 日更新稿按[日更编辑工作流](../skills/news-to-video/references/daily-editorial-workflow.md#制作侧首审与送审)从具体处境切入，制作侧先审并修订，再提炼需要用户判断的事项。EXP-14 首份真实试稿的文字验收见[本批记录](progress/2026-12-01-exp14-daily-editorial.md)。
+
 12 月 1 日起，IDC 日更在锁稿、带声预演和编码回看核对两处栏目切点。字幕先引导看哪个对象，再随画面讲清变化。配乐使用独立取段和半余弦淡变。[制作核验](progress/2026-11-30-idc-bookend-continuity.md)
 
 EXP-11 的新配音只使用 B 版。公开 CI 使用静音两镜测试画面、字幕及完整解码。历史叔傅包的 B 版试听验收失败，本机 B 版替换样片已获用户试听确认。[同步记录](progress/2026-11-30-main-reproduction.md) · [运行步骤](../examples/main-reproduction/README.md)
