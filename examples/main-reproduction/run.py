@@ -470,6 +470,52 @@ def inspect(output, job, shots, cues, ffprobe, silent):
     return metrics
 
 
+def add_bookends(job, project, runtime):
+    """Generate local fixture assets for the authorized B-voice reproduction."""
+    rate = 48000
+    time = np.arange(4 * rate) / rate
+    tone = 0.2 * np.sin(2 * np.pi * 330 * time)
+    score = job / "synthetic-bookend-score.wav"
+    soundfile.write(score, np.column_stack((tone, tone)), rate)
+    settings = read_json(runtime)
+    settings["idc_bookend_music"] = {
+        "path": score.name,
+        "sha256": file_identity(score)["sha256"],
+        "attribution": "Generated sine tone",
+        "rights": "Synthetic fixture",
+    }
+    atomic_json(runtime, settings)
+    project["idc_bookends"] = {}
+    for name, color in (("opening", "navy"), ("closing", "purple")):
+        picture = job / f"{name}.mp4"
+        call(
+            FFMPEG,
+            "-nostdin",
+            "-v",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            f"color={color}:s=1920x1080:r=24",
+            "-frames:v",
+            "48",
+            "-c:v",
+            "libx264",
+            "-pix_fmt",
+            "yuv420p",
+            picture,
+        )
+        project["idc_bookends"][name] = {
+            "path": picture.name,
+            "sha256": file_identity(picture)["sha256"],
+            "frames": 48,
+            "source_start": 0,
+            "fade_in_seconds": 0.5,
+            "fade_out_seconds": 0.5,
+            "gain_db": 0,
+        }
+
+
 def run(args):
     baseline = resolve_baseline()
     default_voice = baseline.document["voice"]["id"]
@@ -606,6 +652,8 @@ def run(args):
         visual_refinement={"shots": choices},
         animatic_review_receipt="animatic-review.json",
     )
+    if baseline.document.get("idc_bookends"):
+        add_bookends(job, project, runtime)
     project_path = job / "project.json"
     atomic_json(project_path, project)
     output = job / "delivery"
@@ -621,7 +669,8 @@ def run(args):
         "--runtime",
         runtime,
     )
-    final_metrics = inspect(output, job, shots, cues, args.ffprobe, silent=False)
+    body_output = output / "body" if baseline.document.get("idc_bookends") else output
+    final_metrics = inspect(body_output, job, shots, cues, args.ffprobe, silent=False)
     receipt = read_json(output / "production-receipt.json")
     if (
         receipt["production_track"] != "main"

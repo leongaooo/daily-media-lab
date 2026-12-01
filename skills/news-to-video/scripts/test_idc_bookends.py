@@ -1,0 +1,119 @@
+from pathlib import Path
+from types import SimpleNamespace
+import tempfile
+import unittest
+
+import numpy as np
+import soundfile as sf
+
+from episode import atomic_json, file_identity
+import idc_bookends
+
+
+class IDCBookendTest(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name)
+        self.runtime = self.root / "runtime.json"
+        self.baseline = SimpleNamespace(
+            path=self.root / "baseline.json",
+            document={"idc_bookends": True},
+        )
+        self.packages = [{"domain": "idc"}]
+        self.project = {"idc_bookends": {}}
+        self.score = self.root / "generated.wav"
+        time = np.arange(96000) / idc_bookends.RATE
+        tone = 0.25 * np.sin(2 * np.pi * 330 * time)
+        sf.write(self.score, np.column_stack((tone, tone)), idc_bookends.RATE)
+        self.policy = {
+            "path": self.score.name,
+            "sha256": file_identity(self.score)["sha256"],
+            "attribution": "Generated test tone",
+            "rights": "Synthetic",
+        }
+        atomic_json(self.runtime, {"idc_bookend_music": self.policy})
+        for name, color in (("opening", "navy"), ("closing", "purple")):
+            picture = self.root / f"{name}.mp4"
+            idc_bookends.ffmpeg(
+                "-f",
+                "lavfi",
+                "-i",
+                f"color={color}:s=1920x1080:r=24",
+                "-frames:v",
+                24,
+                "-c:v",
+                "libx264",
+                "-pix_fmt",
+                "yuv420p",
+                picture,
+            )
+            self.project["idc_bookends"][name] = {
+                "path": picture.name,
+                "sha256": file_identity(picture)["sha256"],
+                "frames": 24,
+                "source_start": 0,
+                "fade_in_seconds": 0.25,
+                "fade_out_seconds": 0.25,
+                "gain_db": 0,
+            }
+
+    def prepare(self):
+        return idc_bookends.prepare(
+            self.project, self.root, self.packages, self.baseline, self.runtime
+        )
+
+    def test_refuses_missing_ending_and_managed_wrong_score(self):
+        ending = self.project["idc_bookends"].pop("closing")
+        with self.assertRaisesRegex(ValueError, "requires opening and closing"):
+            self.prepare()
+        self.project["idc_bookends"]["closing"] = ending
+        atomic_json(
+            self.root / idc_bookends.POLICY_NAME,
+            dict(self.policy, sha256="0" * 64),
+        )
+        with self.assertRaisesRegex(ValueError, "differs from the managed identity"):
+            self.prepare()
+
+    def test_preserves_picture_body_and_moves_caption(self):
+        body = self.root / "body"
+        body.mkdir()
+        out = self.root / "out"
+        out.mkdir()
+        idc_bookends.ffmpeg(
+            "-f",
+            "lavfi",
+            "-i",
+            "color=green:s=1920x1080:r=24",
+            "-frames:v",
+            13,
+            "-c:v",
+            "libx264",
+            "-pix_fmt",
+            "yuv420p",
+            body / "video.mp4",
+        )
+        tone = np.zeros((13 * idc_bookends.FRAME_SAMPLES - 18, 2))
+        sf.write(body / "mix.wav", tone, idc_bookends.RATE)
+        atomic_json(
+            body / "timeline.json",
+            [
+                {
+                    "text": "正文",
+                    "start": 0,
+                    "end": 13 / 24,
+                    "start_frame": 0,
+                    "end_frame": 13,
+                }
+            ],
+        )
+        validation = {"remotion_editorial": {"picture_frame_count": 13}}
+        atomic_json(body / "validation.json", validation)
+        result = idc_bookends.compose(self.prepare(), body, out, validation)
+        self.assertEqual(result["cuts"], [24, 37])
+        self.assertEqual(result["frame_count"], 61)
+        self.assertTrue(result["picture_pixels_preserved"])
+        self.assertIn(
+            "00:00:01,000", (out / "captions.srt").read_text(encoding="utf-8-sig")
+        )
+        self.assertEqual(len(result["cut_frames"]), 4)

@@ -20,6 +20,22 @@ IDC 日更在步骤 1 标明片头进入正文、正文进入尾幕的视觉锚�
 
 `render.py` 是合成后端。正式新作和复验从 `production.py` 进入。带声技术预演可显式调用 `render.py --backend-only`，其编码回执标明预演或复现用途。`render.py --picture-only` 是从已冻结原声和封存母版派生的内部画面对照。合成回执核验画幅、音频、字幕及解码。画面中的事实、切换节奏、读音和跨设备听感通过实际看片和试听判定。候选启用与公开同步走 `scripts/upgrade.py`，所需验收绑定已交付媒体的内容身份。
 
+## IDC 正式交付的栏目包装
+
+当已选基线启用 IDC 栏目包装时，含 IDC 证据包的正式新作和复验都通过同一个入口合成独立片头、正文和尾幕。放行后在带声预演中以 1× 看过两处交接，并以同样方法检查编码片。正文按原速沿用冻结口播和封存画面。SRT 与正文字幕整体对齐到片头后的实际起点。
+
+项目的 `idc_bookends` 提供 `opening` 和 `closing`。每段填写已封存的 1920×1080、24 fps H.264 MP4 的 `path`、`sha256` 和整数 `frames`，以及原曲取段 `source_start`、`fade_in_seconds`、`fade_out_seconds` 与 `gain_db`。两段画面分别制作，重要内容和字幕区按正式画幅检查。正文首条字幕进入点和尾字幕结束点由实测 cue 决定。具体构图、音乐取段以及首尾时长可随当期调整。
+
+维护者的本机发行使用单独管理的固定曲目配置。公开工作区在传入的 runtime JSON 中指定 `idc_bookend_music`，字段为相对 runtime 的 `path`、原始 WAV 的 `sha256`、`attribution` 与 `rights`。输入须是授权或原创的 48 kHz 立体声 WAV。正式回执绑定曲源、两个切点、编码前后比较、移位 SRT 及切点抽帧。完整原速观看和分设备试听在看片时逐项记录。保留片头、尾幕的可编辑源及封存 MP4 供恢复。
+
+## 升级执行顺序
+
+1. 在隔离目录准备本机与公开候选，保留对应安装前置哈希及受保护文件。准备 IDC 和非 IDC 两个不同节目作默认入口的继承检查。
+2. 使用候选目录的 `production.py revalidate --episode EPISODE --project PROJECT --baseline CANDIDATE --baseline-sha256 SHA --output NEW_OUTPUT`。复验另存，沿用锁稿与冻结声。执行适用正负回归及切点复核。
+3. 私有升级计划绑定候选视频、SRT、正式回执和待验证事项。执行 `upgrade.py validate PLAN --receipt CHECK`。提交公开候选分支的允许内容并核对该提交的回归。
+4. 用户明确认可该计划和候选媒体后，把计划、MP4、SRT、正式回执的 SHA-256 写入该次认可记录。执行 `upgrade.py activate PLAN --acceptance ACCEPTANCE --receipt INSTALL`，再执行 `upgrade.py verify PLAN --receipt VERIFY`。工具按两侧锁和恢复日志安装，末尾写入生效指针，并实际从两侧默认入口复验。失败时由原计划的激活路径恢复，核对已有或后续修改后再继续。
+5. 核对公开 Git 提交和默认分支上的 CI。正式新作由 `production.py new` 读取当前指针。已交付片的认可保存在原交付身份下。
+
 ## 视觉精修校验
 
 IDC 及含 IDC 的合期项目在信息绘制时确定关键镜头，在项目中登记 `visual_refinement.shots`。每项写 `shot_id`、`mode` 和 `asset`。二维写 `2d` 与 SVG、React 或实际生成图形的 Python 源路径。三维写 `3d` 与 Blender 源路径。混合镜头可为同一个 `shot_id` 分别登记两个模式。路径相对于正式镜头清单，分别列入镜头 `source` 或 `dependencies`，三维 Blender 场景是镜头主源。
