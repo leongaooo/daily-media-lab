@@ -22,6 +22,7 @@ sys.path.insert(0, str(SCRIPTS))
 
 from episode import ANIMATIC_CHECKS, atomic_json, file_identity, read_json
 from frozen_audio import frame_at
+from idc_bookends import BOOKEND_FRAMES
 from narrative_media import seal
 from production_contract import resolve_baseline
 from svg_to_png import rasterize
@@ -473,7 +474,7 @@ def inspect(output, job, shots, cues, ffprobe, silent):
 def add_bookends(job, project, runtime):
     """Generate local fixture assets for the authorized B-voice reproduction."""
     rate = 48000
-    time = np.arange(4 * rate) / rate
+    time = np.arange(10 * rate) / rate
     tone = 0.2 * np.sin(2 * np.pi * 330 * time)
     score = job / "synthetic-bookend-score.wav"
     soundfile.write(score, np.column_stack((tone, tone)), rate)
@@ -487,6 +488,7 @@ def add_bookends(job, project, runtime):
     atomic_json(runtime, settings)
     project["idc_bookends"] = {}
     for name, color in (("opening", "navy"), ("closing", "purple")):
+        frame_count = BOOKEND_FRAMES[name]
         picture = job / f"{name}.mp4"
         call(
             FFMPEG,
@@ -498,7 +500,7 @@ def add_bookends(job, project, runtime):
             "-i",
             f"color={color}:s=1920x1080:r=24",
             "-frames:v",
-            "48",
+            frame_count,
             "-c:v",
             "libx264",
             "-pix_fmt",
@@ -508,7 +510,7 @@ def add_bookends(job, project, runtime):
         project["idc_bookends"][name] = {
             "path": picture.name,
             "sha256": file_identity(picture)["sha256"],
-            "frames": 48,
+            "frames": frame_count,
             "source_start": 0,
             "fade_in_seconds": 0.5,
             "fade_out_seconds": 0.5,

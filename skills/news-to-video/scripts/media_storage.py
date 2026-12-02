@@ -6,10 +6,13 @@ import os
 import re
 import shutil
 import stat
+import tempfile
 from contextlib import contextmanager
 from datetime import date
 from pathlib import Path
 from uuid import uuid4
+
+LOCAL_MEDIA_ROOT = Path(__file__).resolve().parents[1] / "assets/media-root.local.json"
 
 
 def plain_chain(path):
@@ -37,6 +40,84 @@ def managed_job(path):
     return None
 
 
+def configured_root(job):
+    value = os.environ.get("NEWS_TO_VIDEO_MEDIA_ROOT")
+    if value is None and LOCAL_MEDIA_ROOT.is_file():
+        value = json.loads(LOCAL_MEDIA_ROOT.read_text(encoding="utf-8"))["root"]
+    root = job.parents[2]
+    if value and Path(value).is_absolute() and Path(value).resolve() == root:
+        return root
+    return None
+
+
+def start_job(job, *, keep=()):
+    """Run cross-day retirement only for today's job at the configured media root."""
+    from cross_day_storage import beijing_day, retire_expired
+
+    root = configured_root(job)
+    if root and job.parent.name == beijing_day().isoformat():
+        return retire_expired(root, keep=(job, *keep))
+    return None
+
+
+@contextmanager
+def stage_storage(job, min_free_bytes, stage, *, keep=()):
+    """Check the stage budget, then keep subprocess temp writes on the checked volume."""
+    root = configured_root(job)
+    if min_free_bytes is not None and min_free_bytes < 0:
+        raise ValueError("--min-free-bytes must be nonnegative")
+    if root and min_free_bytes is None:
+        raise ValueError(f"{stage} needs --min-free-bytes for a configured media job")
+    temporary = job / "tmp"
+    if temporary.exists() or temporary.is_symlink():
+        plain_chain(temporary)
+    if temporary.exists() and temporary.stat().st_dev != job.stat().st_dev:
+        raise ValueError(f"{temporary} must be on the job volume")
+    free_before = shutil.disk_usage(job).free
+    free = free_before
+    cleanup = None
+    if min_free_bytes is not None and free < min_free_bytes and root:
+        cleanup = start_job(job, keep=keep)
+        free = shutil.disk_usage(job).free
+    sufficient = min_free_bytes is None or free >= min_free_bytes
+    save_receipt(
+        job / f"storage-preflight-{uuid4().hex}.json",
+        {
+            "stage": stage,
+            "job": str(job),
+            "temp": str(temporary),
+            "free_before_bytes": free_before,
+            "free_bytes": free,
+            "requested_free_bytes": min_free_bytes,
+            "status": "ready" if sufficient else "insufficient_space",
+            "cleanup": None if cleanup is None else cleanup["free_delta_bytes"],
+        },
+    )
+    if not sufficient:
+        raise ValueError(
+            f"{stage}: {job} has {free} free bytes, requested {min_free_bytes}"
+        )
+    temporary.mkdir(exist_ok=True)
+    previous = {name: os.environ.get(name) for name in ("TEMP", "TMP", "TMPDIR")}
+    previous_tempdir = tempfile.tempdir
+    try:
+        os.environ.update(dict.fromkeys(previous, str(temporary)))
+        tempfile.tempdir = str(temporary)
+        yield free
+    finally:
+        tempfile.tempdir = previous_tempdir
+        for name, value in previous.items():
+            if value is None:
+                os.environ.pop(name, None)
+            else:
+                os.environ[name] = value
+        try:
+            temporary.rmdir()
+        except OSError:
+            # A nonempty temp directory can be needed to resume a failed stage.
+            pass
+
+
 @contextmanager
 def job_guard(job):
     plain_chain(job)
@@ -62,7 +143,7 @@ def save_receipt(path, report):
 
 
 @contextmanager
-def render_storage(project, output, min_free_bytes=None):
+def render_storage(project, output, min_free_bytes=None, *, keep=()):
     """Hold the same job lock during rendering and cache maintenance."""
     output = Path(os.path.abspath(output))
     job = managed_job(output)
@@ -77,12 +158,13 @@ def render_storage(project, output, min_free_bytes=None):
         parent = next(path for path in job.parents if path.exists())
         plain_chain(parent)
         job.mkdir(parents=True, exist_ok=True)
-    with job_guard(job):
-        parent = next(path for path in (output, *output.parents) if path.exists())
-        plain_chain(parent)
-        free = shutil.disk_usage(job).free
-        if min_free_bytes is not None and free < min_free_bytes:
-            raise ValueError(f"{job}: {free} free bytes, requested {min_free_bytes}")
+    parent = next(path for path in (output, *output.parents) if path.exists())
+    plain_chain(parent)
+    if parent.stat().st_dev != job.stat().st_dev:
+        raise ValueError(f"{output} must be on the job volume")
+    with job_guard(job), stage_storage(
+        job, min_free_bytes, "Composition and encoding", keep=(project, *keep)
+    ) as free:
         output.mkdir(parents=True, exist_ok=True)
         report = {
             "job": str(job),
@@ -90,7 +172,7 @@ def render_storage(project, output, min_free_bytes=None):
             "output": str(output),
             "free_bytes": free,
             "requested_free_bytes": min_free_bytes,
-            "cleanup": "No files removed during storage preflight",
+            "temp": str(job / "tmp"),
         }
         # One immutable entry per attempt retains earlier measurements.
         save_receipt(output / f"storage-preflight-{uuid4().hex}.json", report)

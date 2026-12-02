@@ -23,7 +23,7 @@ class IDCBookendTest(unittest.TestCase):
         self.packages = [{"domain": "idc"}]
         self.project = {"idc_bookends": {}}
         self.score = self.root / "generated.wav"
-        time = np.arange(96000) / idc_bookends.RATE
+        time = np.arange(10 * idc_bookends.RATE) / idc_bookends.RATE
         tone = 0.25 * np.sin(2 * np.pi * 330 * time)
         sf.write(self.score, np.column_stack((tone, tone)), idc_bookends.RATE)
         self.policy = {
@@ -34,6 +34,7 @@ class IDCBookendTest(unittest.TestCase):
         }
         atomic_json(self.runtime, {"idc_bookend_music": self.policy})
         for name, color in (("opening", "navy"), ("closing", "purple")):
+            frames = idc_bookends.BOOKEND_FRAMES[name]
             picture = self.root / f"{name}.mp4"
             idc_bookends.ffmpeg(
                 "-f",
@@ -41,7 +42,7 @@ class IDCBookendTest(unittest.TestCase):
                 "-i",
                 f"color={color}:s=1920x1080:r=24",
                 "-frames:v",
-                24,
+                frames,
                 "-c:v",
                 "libx264",
                 "-pix_fmt",
@@ -51,7 +52,7 @@ class IDCBookendTest(unittest.TestCase):
             self.project["idc_bookends"][name] = {
                 "path": picture.name,
                 "sha256": file_identity(picture)["sha256"],
-                "frames": 24,
+                "frames": frames,
                 "source_start": 0,
                 "fade_in_seconds": 0.25,
                 "fade_out_seconds": 0.25,
@@ -74,6 +75,59 @@ class IDCBookendTest(unittest.TestCase):
         )
         with self.assertRaisesRegex(ValueError, "differs from the managed identity"):
             self.prepare()
+
+    def test_refuses_nonstandard_bookend_lengths(self):
+        for name, frames in idc_bookends.BOOKEND_FRAMES.items():
+            with self.subTest(name=name):
+                self.project["idc_bookends"][name]["frames"] = frames - 1
+                with self.assertRaisesRegex(
+                    ValueError, f"{name} must be {frames} frames"
+                ):
+                    self.prepare()
+                self.project["idc_bookends"][name]["frames"] = frames
+
+    def test_runtime_score_rotation_repeats_by_programme_date(self):
+        config_folder = self.root / "config"
+        config_folder.mkdir()
+        config = config_folder / "rotation.json"
+        levels = {
+            "bookends_db": 38,
+            "voice_db": 32,
+            "mixed_db": 35,
+            "audition_monitor_db": -24,
+            "output_db": -34,
+        }
+        atomic_json(
+            config,
+            {
+                "first_date": "2026-12-02",
+                "fixed_mix": levels,
+                "tracks": [
+                    {
+                        **self.policy,
+                        "id": track,
+                        "path": f"../{self.score.name}",
+                        "source_start_seconds": 0,
+                    }
+                    for track in ("first", "second", "third")
+                ],
+            },
+        )
+        atomic_json(self.runtime, {"idc_music_rotation": "config/rotation.json"})
+        days = [
+            ("2026-12-02", "first"),
+            ("2026-12-02", "first"),
+            ("2026-12-03", "second"),
+            ("2026-12-04", "third"),
+            ("2026-12-05", "first"),
+        ]
+        for day, track in days:
+            with self.subTest(day=day):
+                self.project["date_label"] = day
+                music = self.prepare().music
+                self.assertEqual(Path(music["path"]), self.score)
+                self.assertEqual(music["rotation"]["track_id"], track)
+                self.assertEqual(music["rotation"]["fixed_mix"], levels)
 
     def test_preserves_picture_body_and_moves_caption(self):
         body = self.root / "body"
@@ -110,10 +164,10 @@ class IDCBookendTest(unittest.TestCase):
         validation = {"remotion_editorial": {"picture_frame_count": 13}}
         atomic_json(body / "validation.json", validation)
         result = idc_bookends.compose(self.prepare(), body, out, validation)
-        self.assertEqual(result["cuts"], [24, 37])
-        self.assertEqual(result["frame_count"], 61)
+        self.assertEqual(result["cuts"], [216, 229])
+        self.assertEqual(result["frame_count"], 397)
         self.assertTrue(result["picture_pixels_preserved"])
         self.assertIn(
-            "00:00:01,000", (out / "captions.srt").read_text(encoding="utf-8-sig")
+            "00:00:09,000", (out / "captions.srt").read_text(encoding="utf-8-sig")
         )
         self.assertEqual(len(result["cut_frames"]), 4)

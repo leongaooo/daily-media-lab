@@ -110,8 +110,9 @@ class BlenderStorageTests(unittest.TestCase):
         self.write_manifest(self.manifest)
         failure = subprocess.CalledProcessError(1, "blender")
         with patch("blender_render.subprocess.run", side_effect=failure) as child:
-            with job_guard(self.job), self.assertRaisesRegex(
-                ValueError, "Job is active"
+            with (
+                job_guard(self.job),
+                self.assertRaisesRegex(ValueError, "Job is active"),
             ):
                 run(self.manifest, "blender")
             child.assert_not_called()
@@ -119,6 +120,20 @@ class BlenderStorageTests(unittest.TestCase):
             with self.assertRaises(subprocess.CalledProcessError):
                 run(self.manifest, "blender")
             child.assert_called_once()
+        self.assertFalse(self.lock.exists())
+
+    def test_low_space_stops_before_starting_blender(self):
+        self.write_manifest(self.manifest)
+        with (
+            patch("blender_render.subprocess.run") as child,
+            self.assertRaisesRegex(ValueError, "Blender frame rendering"),
+        ):
+            run(self.manifest, "blender", min_free_bytes=10**20)
+        child.assert_not_called()
+        self.assertFalse((self.manifest.parent / "frames").exists())
+        receipt = next(self.job.glob("storage-preflight-*.json"))
+        report = json.loads(receipt.read_text(encoding="utf-8"))
+        self.assertEqual(report["status"], "insufficient_space")
         self.assertFalse(self.lock.exists())
 
     def test_managed_output_cannot_escape_its_lock_in_either_direction(self):

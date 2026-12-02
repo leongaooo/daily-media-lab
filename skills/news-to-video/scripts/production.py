@@ -1,6 +1,8 @@
 """Make new news programmes or revalidate existing deliveries with one baseline."""
 
 import argparse
+from contextlib import nullcontext
+from datetime import date
 import json
 import os
 from pathlib import Path
@@ -12,6 +14,13 @@ import sys
 import idc_bookends
 
 from episode import atomic_json, file_identity, read_json, verify_identity
+from media_storage import (
+    job_guard,
+    managed_job,
+    render_storage,
+    stage_storage,
+    start_job,
+)
 from production_contract import (
     read_editorial,
     require_caption_text,
@@ -104,9 +113,20 @@ def freeze_narration(project, project_path, baseline, runtime_path):
     return receipt
 
 
+def input_paths(document):
+    """Collect resolved identities that an upcoming render has already verified."""
+    if isinstance(document, dict):
+        if "path" in document and "sha256" in document:
+            yield Path(document["path"])
+        for value in document.values():
+            yield from input_paths(value)
+    elif isinstance(document, list):
+        for value in document:
+            yield from input_paths(value)
+
+
 def compose(args, editorial, baseline):
     """Render once into an isolated output and identify the actual consumed artifacts."""
-    from media_storage import render_storage
     import render
 
     binding = editorial.binding()
@@ -122,9 +142,21 @@ def compose(args, editorial, baseline):
     project = read_json(args.project)
     if args.mode == "new":
         binding["draft"] = locked_script(editorial, project)
-    bookends = idc_bookends.prepare(
-        project, args.project.parent, editorial.packages, baseline, args.runtime
-    )
+
+    def prepare_bookends(document):
+        historical = args.mode == "revalidate" and date.fromisoformat(
+            document.get("date_label") or "2026-12-02"
+        ) < date(2026, 12, 2)
+        return idc_bookends.prepare(
+            document,
+            args.project.parent,
+            editorial.packages,
+            baseline,
+            args.runtime,
+            historical=historical,
+        )
+
+    bookends = prepare_bookends(project)
     inputs = verify_delivery_inputs(project, args.project, editorial, baseline)
     render_output = args.output / "body" if bookends else args.output
     options = render.argument_parser().parse_args(
@@ -136,7 +168,21 @@ def compose(args, editorial, baseline):
             str(args.runtime),
         ]
     )
-    with render_storage(args.project, args.output, args.min_free_bytes) as job:
+    keep = [args.episode, *input_paths(binding), *input_paths(inputs)]
+    if source:
+        keep.append(Path(source["path"]))
+    if bookends:
+        keep.extend(
+            Path(segment["picture"]["path"])
+            for segment in (bookends.opening, bookends.closing)
+        )
+        keep.append(Path(bookends.music["path"]))
+    job = managed_job(args.output)
+    if args.mode == "new" and job:
+        start_job(job, keep=keep)
+    with render_storage(
+        args.project, args.output, args.min_free_bytes, keep=keep
+    ) as job:
         # A complete output is immutable. An interrupted render may resume with the same inputs.
         receipt_path = args.output / "production-receipt.json"
         if receipt_path.exists():
@@ -201,13 +247,7 @@ def compose(args, editorial, baseline):
             packaged = idc_bookends.compose(
                 bookends, render_output, args.output, validation
             )
-            if bookends != idc_bookends.prepare(
-                read_json(args.project),
-                args.project.parent,
-                editorial.packages,
-                baseline,
-                args.runtime,
-            ):
+            if bookends != prepare_bookends(read_json(args.project)):
                 raise ValueError("IDC bookend inputs changed during composition")
             for name in ("voice.wav", "motion-report.json"):
                 copyfile(render_output / name, args.output / name)
@@ -254,6 +294,10 @@ def compose(args, editorial, baseline):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     modes = parser.add_subparsers(dest="mode", required=True)
+    opening = modes.add_parser(
+        "start", help="Prepare today's managed job and retire expired jobs"
+    )
+    opening.add_argument("--job", required=True, type=Path)
     for mode in ("probe", "new", "revalidate"):
         command = modes.add_parser(mode)
         command.set_defaults(baseline=None, baseline_sha256=None)
@@ -274,6 +318,16 @@ def main():
             command.add_argument("--baseline-sha256")
     args = parser.parse_args()
     try:
+        if args.mode == "start":
+            job = args.job.absolute()
+            if managed_job(job) != job or job.resolve() != job:
+                raise ValueError(
+                    "Use a resolved jobs/YYYY-MM-DD/<episode-id> directory"
+                )
+            result = start_job(job)
+            job.mkdir(parents=True, exist_ok=True)
+            print(json.dumps(result, ensure_ascii=True), flush=True)
+            return 0
         if (args.baseline is None) != (args.baseline_sha256 is None):
             raise ValueError("Candidate baseline and SHA-256 must be supplied together")
         baseline = resolve_baseline(args.baseline, args.baseline_sha256)
@@ -287,15 +341,33 @@ def main():
             }
         else:
             args.project = args.project.resolve()
+            if args.output is not None:
+                args.output = args.output.resolve()
             if args.freeze:
                 project = read_json(args.project)
                 if args.mode == "new":
                     locked_script(editorial, project)
-                result = freeze_narration(project, args.project, baseline, args.runtime)
+                audio_job = managed_job(args.project)
+                if args.mode == "new" and audio_job:
+                    start_job(
+                        audio_job,
+                        keep=(args.episode, *input_paths(editorial.binding())),
+                    )
+                with job_guard(audio_job) if audio_job else nullcontext():
+                    storage = (
+                        stage_storage(
+                            audio_job, args.min_free_bytes, "Narration freeze"
+                        )
+                        if audio_job
+                        else nullcontext()
+                    )
+                    with storage:
+                        result = freeze_narration(
+                            project, args.project, baseline, args.runtime
+                        )
             else:
                 if args.output is None:
                     raise ValueError("Composition requires --output")
-                args.output = args.output.resolve()
                 result = compose(args, editorial, baseline)
         print(json.dumps(result, ensure_ascii=True), flush=True)
     except (

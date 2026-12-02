@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 import subprocess
 
-from media_storage import job_guard, managed_job
+from media_storage import job_guard, managed_job, stage_storage, start_job
 from narrative_media import frame_paths, read_json, validate_manifest
 
 
@@ -49,7 +49,7 @@ def render_shots(path, blender, shots):
         )
 
 
-def run(manifest_path, blender, shot_id=None):
+def run(manifest_path, blender, shot_id=None, *, min_free_bytes=None):
     # Resolve old junction aliases so both production and cleanup use the same lock.
     path = Path(manifest_path).resolve()
     job = managed_job(path)
@@ -64,7 +64,16 @@ def run(manifest_path, blender, shot_id=None):
         if not shots:
             raise ValueError("Unknown shot id")
         check_writes(path.parent, shots, job)
-        render_shots(path, blender, shots)
+        keep = tuple(path.parent / shot["source"]["path"] for shot in shots)
+        if job:
+            start_job(job, keep=keep)
+        storage = (
+            stage_storage(job, min_free_bytes, "Blender frame rendering", keep=keep)
+            if job
+            else nullcontext()
+        )
+        with storage:
+            render_shots(path, blender, shots)
         validate_manifest(manifest, path.parent, delivery=False, only_shot=shot_id)
 
 
@@ -73,5 +82,6 @@ if __name__ == "__main__":
     parser.add_argument("manifest")
     parser.add_argument("--blender", required=True)
     parser.add_argument("--shot")
+    parser.add_argument("--min-free-bytes", type=int)
     args = parser.parse_args()
-    run(args.manifest, args.blender, args.shot)
+    run(args.manifest, args.blender, args.shot, min_free_bytes=args.min_free_bytes)

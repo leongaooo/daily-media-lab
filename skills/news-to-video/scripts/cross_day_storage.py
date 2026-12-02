@@ -6,10 +6,73 @@ import os
 import shutil
 import stat
 
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
+from uuid import uuid4
 
 from media_storage import is_day, job_guard, plain_chain
+
+
+def beijing_day():
+    return datetime.now(timezone(timedelta(hours=8))).date()
+
+
+def protected_reason(key, protected):
+    candidate = Path(key)
+    for name, row in protected.items():
+        dependency = Path(name)
+        if dependency.is_relative_to(candidate) or candidate.is_relative_to(dependency):
+            return row["reason"]
+    return None
+
+
+def retire_expired(root, *, keep=(), as_of=None):
+    """Preview dated candidates and apply only the eligible set under a shared lock."""
+    root = root.absolute()
+    plain_chain(root)
+    if root.resolve() != root:
+        raise ValueError("Use the absolute, resolved media root")
+    as_of = as_of or beijing_day()
+    governance = root / "governance"
+    governance.mkdir(exist_ok=True)
+    protected = {}
+    for path in keep:
+        path = Path(path).resolve()
+        if path != root and path.is_relative_to(root):
+            protected[review_key(path.relative_to(root))] = {
+                "reason": "Input or destination of the current production"
+            }
+    with job_guard(governance):
+        receipts = governance / "storage-receipts"
+        receipts.mkdir(exist_ok=True)
+        plain_chain(receipts)
+        plan = {
+            review_key(path.relative_to(root)): {
+                "action": "remove",
+                "reason": "Managed job or cache from an earlier Beijing date",
+            }
+            for path, day in candidates(root)
+            if day is not None and day < as_of
+        }
+        if not plan and any(receipts.glob(f"{as_of}-*-preview.json")):
+            return None
+        prefix = f"{as_of}-{uuid4().hex}"
+        preview = govern(
+            root, as_of, plan, receipts / f"{prefix}-preview.json", keep=protected
+        )
+        eligible = {
+            review_key(row["path"]): plan[review_key(row["path"])]
+            for row in preview["entries"]
+            if row["status"] == "eligible"
+        }
+        return govern(
+            root,
+            as_of,
+            eligible,
+            receipts / f"{prefix}-apply.json",
+            apply=True,
+            keep=protected,
+        )
 
 
 def review_key(value):
@@ -101,7 +164,7 @@ def tree_state(path):
     return total, blocker
 
 
-def govern(root, as_of, review, receipt, *, apply=False):
+def govern(root, as_of, review, receipt, *, apply=False, keep=None):
     root = root.absolute()
     plain_chain(root)
     if root.resolve() != root or not root.is_dir():
@@ -110,7 +173,8 @@ def govern(root, as_of, review, receipt, *, apply=False):
     plain_chain(receipt.parent)
     if receipt.is_relative_to(root / "jobs") or receipt.is_relative_to(root / "cache"):
         raise ValueError("Use a receipt outside the jobs being retired")
-    protected = active_inputs(root)
+    keep = keep or {}
+    protected = {**keep, **active_inputs(root)}
     review = {review_key(name): row for name, row in review.items()}
     inventory = list(candidates(root))
     names = {review_key(path.relative_to(root)) for path, _ in inventory}
@@ -130,19 +194,15 @@ def govern(root, as_of, review, receipt, *, apply=False):
             row = {"path": name, "status": "retained", "bytes": 0}
             rows.append(row)
             try:
-                size, blocker = tree_state(path)
-                row["bytes"] = size
                 lock = path.parent / f".{path.name}.media-production.lock"
                 if day is None:
                     row["reason"] = "Undated entry, unowned file, or production lock"
                 elif day >= as_of:
                     row["reason"] = "Current or future production date"
-                elif key in protected:
-                    row["reason"] = protected[key]["reason"]
-                elif blocker or lock.exists():
-                    row.update(
-                        status="skipped", reason=f"Link or lock: {blocker or lock.name}"
-                    )
+                elif reason := protected_reason(key, protected):
+                    row["reason"] = reason
+                elif lock.exists():
+                    row.update(status="skipped", reason=f"Link or lock: {lock.name}")
                 elif not reviewed or reviewed["action"] == "retain":
                     row["reason"] = (
                         reviewed["reason"]
@@ -151,15 +211,16 @@ def govern(root, as_of, review, receipt, *, apply=False):
                     )
                 elif apply:
                     with job_guard(path):
-                        if (current := active_inputs(root).get(key)) is not None:
-                            row["reason"] = current["reason"]
+                        current = {**keep, **active_inputs(root)}
+                        if reason := protected_reason(key, current):
+                            row["reason"] = reason
                             continue
                         plain_chain(path)
                         if path.resolve() != path or not path.is_relative_to(root):
                             raise ValueError(
                                 "Candidate moved outside the resolved root"
                             )
-                        _, blocker = tree_state(path)
+                        row["bytes"], blocker = tree_state(path)
                         if blocker:
                             raise ValueError(f"Link or lock appeared: {blocker}")
                         shutil.rmtree(path)
@@ -167,7 +228,11 @@ def govern(root, as_of, review, receipt, *, apply=False):
                             raise OSError("Candidate remains after removal")
                     row.update(status="removed", reason=reviewed["reason"])
                 else:
-                    row.update(status="eligible", reason=reviewed["reason"])
+                    row["bytes"], blocker = tree_state(path)
+                    if blocker:
+                        row.update(status="skipped", reason=f"Link or lock: {blocker}")
+                    else:
+                        row.update(status="eligible", reason=reviewed["reason"])
             except (OSError, ValueError) as error:
                 row.update(status="skipped", reason=str(error))
         after = shutil.disk_usage(root).free

@@ -5,8 +5,11 @@ import tempfile
 import unittest
 from datetime import date
 from pathlib import Path
+from unittest.mock import patch
 
 from cross_day_storage import choices, govern
+from production import main
+from media_storage import job_guard
 
 
 class CrossDayStorageTests(unittest.TestCase):
@@ -92,6 +95,45 @@ class CrossDayStorageTests(unittest.TestCase):
         self.assertEqual(rows["jobs/2026-11-25/baseline"]["reason"], "current input")
         self.assertTrue(baseline.exists())
         self.assertFalse(old.exists())
+
+    def test_new_job_retires_expired_media_and_rechecks_busy_job(self):
+        expired = self.fixture("jobs/2026-11-25/published")
+        active = self.fixture("jobs/2026-11-25/active")
+        dependency = self.fixture("jobs/2026-11-25/dependency")
+        value = self.fixture("assets/value/reusable")
+        today = self.root / "jobs/2026-11-26/today"
+        registry = self.root / "governance"
+        registry.mkdir()
+        (registry / "active-media-inputs.json").write_text(
+            json.dumps(
+                [
+                    {
+                        "path": "jobs/2026-11-25/dependency/media.mp4",
+                        "action": "retain",
+                        "reason": "Today's only input",
+                    }
+                ]
+            ),
+            encoding="utf-8",
+        )
+        with (
+            patch.dict("os.environ", NEWS_TO_VIDEO_MEDIA_ROOT=str(self.root)),
+            patch("cross_day_storage.beijing_day", return_value=self.as_of),
+            patch("sys.argv", ["production.py", "start", "--job", str(today)]),
+            patch("builtins.print"),
+        ):
+            with job_guard(active):
+                self.assertEqual(main(), 0)
+                self.assertFalse(expired.exists())
+                self.assertTrue(active.is_dir())
+                self.assertTrue(today.is_dir())
+            self.assertEqual(main(), 0)
+        self.assertFalse(active.exists())
+        self.assertTrue(dependency.is_dir())
+        self.assertTrue(value.is_dir())
+        receipts = registry / "storage-receipts"
+        self.assertEqual(len(list(receipts.glob("*-preview.json"))), 2)
+        self.assertEqual(len(list(receipts.glob("*-apply.json"))), 2)
 
     def test_unknown_or_duplicate_review_does_not_delete(self):
         job = self.fixture("jobs/2026-11-25/reviewed")

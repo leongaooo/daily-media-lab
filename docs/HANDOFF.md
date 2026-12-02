@@ -4,6 +4,8 @@
 
 ## 当前焦点
 
+IDC 固定片头 9 秒与尾幕 7 秒。新作以北京时间的日期建目录，走开工入口和分阶段空间预算。下一期实看、实听两处交接，核对轮值、固定增益与编码峰值。[EXP-15 实施核验](progress/2026-12-02-idc-storage-and-bookends.md)
+
 下一期 IDC 日更新稿按[日更编辑工作流](../skills/news-to-video/references/daily-editorial-workflow.md#制作侧首审与送审)从具体处境切入，制作侧先审并修订，再提炼需要用户判断的事项。EXP-14 首份真实试稿的文字验收见[本批记录](progress/2026-12-01-exp14-daily-editorial.md)。
 
 12 月 1 日起，IDC 日更在锁稿、带声预演和编码回看核对两处栏目切点。字幕先引导看哪个对象，再随画面讲清变化。配乐使用独立取段和半余弦淡变。[制作核验](progress/2026-11-30-idc-bookend-continuity.md)

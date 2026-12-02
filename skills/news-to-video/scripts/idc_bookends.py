@@ -10,6 +10,7 @@ from episode import atomic_json, file_identity, read_json, verify_identity
 FPS = 24
 RATE = 48000
 FRAME_SAMPLES = RATE // FPS
+BOOKEND_FRAMES = {"opening": 9 * FPS, "closing": 7 * FPS}
 POLICY_NAME = "idc-bookend-music.local.json"
 
 
@@ -23,7 +24,7 @@ class Bookends:
         return {"music": self.music, "opening": self.opening, "closing": self.closing}
 
 
-def prepare(project, root, packages, baseline, runtime_path):
+def prepare(project, root, packages, baseline, runtime_path, *, historical=False):
     """Bind separate picture segments and a configured score before rendering."""
     if not baseline.document.get("idc_bookends") or not any(
         package["domain"] == "idc" for package in packages
@@ -33,11 +34,18 @@ def prepare(project, root, packages, baseline, runtime_path):
     config = project.get("idc_bookends")
     if not isinstance(config, dict) or set(config) != {"opening", "closing"}:
         raise ValueError("IDC production requires opening and closing in idc_bookends")
+    from idc_music_rotation import select_score
+
+    selection = select_score(baseline, project, runtime_path)
     managed = baseline.path.with_name(POLICY_NAME)
     policy = (
-        read_json(managed)
-        if managed.is_file()
-        else read_json(runtime_path).get("idc_bookend_music", {})
+        selection[0]
+        if selection
+        else (
+            read_json(managed)
+            if managed.is_file()
+            else read_json(runtime_path).get("idc_bookend_music", {})
+        )
     )
     checksum = policy.get("sha256")
     if not isinstance(checksum, str) or not re.fullmatch(r"[a-f0-9]{64}", checksum):
@@ -47,11 +55,18 @@ def prepare(project, root, packages, baseline, runtime_path):
         for key in ("path", "attribution", "rights")
     ):
         raise ValueError("IDC score requires a path, attribution and usage rights")
-    policy_root = managed.parent if managed.is_file() else runtime_path.parent
+    policy_root = (
+        managed.parent if selection or managed.is_file() else runtime_path.parent
+    )
     music = file_identity(policy_root / policy["path"])
     if music["sha256"] != checksum:
         raise ValueError("IDC bookend score SHA-256 differs from the managed identity")
     music.update(attribution=policy["attribution"], rights=policy["rights"])
+    if selection:
+        music["rotation"] = selection[1]
+        for key in ("source_url", "license_url"):
+            if key in policy:
+                music[key] = policy[key]
 
     from sound_tracks import bounded_number, music_window
 
@@ -72,6 +87,11 @@ def prepare(project, root, packages, baseline, runtime_path):
         gain = row["gain_db"]
         if type(count) is not int or count < 2:
             raise ValueError(f"IDC {name} needs a positive frame span")
+        expected = BOOKEND_FRAMES[name]
+        if not historical and count != expected:
+            raise ValueError(
+                f"IDC {name} must be {expected} frames ({expected // FPS} s)"
+            )
         if not bounded_number(-gain if type(gain) in (int, float) else None, 80):
             raise ValueError(f"IDC {name} music gain must be between -80 and 0 dB")
         picture = file_identity(root / row["path"])
@@ -187,13 +207,26 @@ def compose(bookends, body, output, validation):
     for segment in (bookends.opening, bookends.closing):
         verify_identity(segment["picture"])
     verify_identity({key: bookends.music[key] for key in ("path", "sha256", "bytes")})
-    music, sample_rate = sf.read(
-        bookends.music["path"], dtype="float32", always_2d=True
-    )
-    if sample_rate != RATE or music.shape[1] != 2:
+    info = sf.info(bookends.music["path"])
+    if info.samplerate != RATE or info.channels != 2:
         raise ValueError("IDC score needs a 48 kHz stereo WAV master")
-    opening = excerpt(music, bookends.opening)
-    closing = excerpt(music, bookends.closing)
+    rotation = bookends.music.get("rotation")
+    if rotation:
+        score_pcm = ffmpeg(
+            "-i",
+            bookends.music["path"],
+            "-map",
+            "0:a:0",
+            "-af",
+            "highpass=f=70,equalizer=f=220:t=q:w=0.8:g=-2",
+            "-f",
+            "f32le",
+            "pipe:1",
+            capture=True,
+        )
+        music = np.frombuffer(score_pcm, dtype="<f4").reshape(-1, 2)
+    else:
+        music, _ = sf.read(bookends.music["path"], dtype="float32", always_2d=True)
     body_frames = validation["remotion_editorial"]["picture_frame_count"]
     body_audio = decoded_audio(body / "mix.wav")
     body_samples = body_frames * FRAME_SAMPLES
@@ -201,7 +234,36 @@ def compose(bookends, body, output, validation):
     if not body_samples - FRAME_SAMPLES <= len(body_audio) <= body_samples:
         raise ValueError("IDC body mix length differs from the approved frame span")
     body_audio = np.pad(body_audio, ((0, body_samples - len(body_audio)), (0, 0)))
-    assembled = np.concatenate((opening, body_audio, closing))
+    open_samples = bookends.opening["frames"] * FRAME_SAMPLES
+    close_samples = bookends.closing["frames"] * FRAME_SAMPLES
+    cut_samples = [open_samples, open_samples + body_samples]
+    cues = read_json(body / "timeline.json")
+    rotation_metrics = None
+    if rotation:
+        from idc_music_rotation import mix_rotation
+
+        # Refuse an existing body bed or sound event before adding the rotation.
+        from music_mixer import narration as align_narration
+
+        verified_dry = align_narration(
+            body / "voice.wav", body_samples, 0, body_samples
+        )
+        if np.max(np.abs(verified_dry - body_audio)) > 2**-20:
+            raise ValueError("IDC rotation requires a dry narration-only body")
+        assembled, bed, rotation_metrics = mix_rotation(
+            music,
+            body_audio,
+            cues,
+            cut_samples,
+            cut_samples[-1] + close_samples,
+            RATE,
+            rotation,
+        )
+        sf.write(output / "music-bed.wav", bed, RATE, subtype="PCM_24")
+    else:
+        opening = excerpt(music, bookends.opening)
+        closing = excerpt(music, bookends.closing)
+        assembled = np.concatenate((opening, body_audio, closing))
     if not np.isfinite(assembled).all() or np.max(np.abs(assembled)) >= 1:
         raise ValueError("IDC complete mix is non-finite or clips")
     sf.write(output / "mix.wav", assembled, RATE, subtype="PCM_24")
@@ -266,9 +328,9 @@ def compose(bookends, body, output, validation):
     decoded = decoded[: len(assembled)]
     peak = float(np.max(np.abs(decoded)))
     windows = (
-        (0, len(opening)),
-        (len(opening), len(opening) + body_samples),
-        (len(opening) + body_samples, len(assembled)),
+        (0, cut_samples[0]),
+        (cut_samples[0], cut_samples[1]),
+        (cut_samples[1], len(assembled)),
     )
     errors = [
         float(np.sqrt(np.mean((decoded[start:end] - assembled[start:end]) ** 2)))
@@ -281,7 +343,6 @@ def compose(bookends, body, output, validation):
 
     # AAC may add padding. Compare the decoded samples only on the programme timeline.
     boundary = RATE // 20
-    cut_samples = [frame * FRAME_SAMPLES for frame in cuts]
     edge_rms = [
         float(
             np.sqrt(np.mean(decoded[cut_samples[0] - boundary : cut_samples[0]] ** 2))
@@ -290,10 +351,9 @@ def compose(bookends, body, output, validation):
             np.sqrt(np.mean(decoded[cut_samples[1] : cut_samples[1] + boundary] ** 2))
         ),
     ]
-    if max(edge_rms) > 0.035:
+    if rotation_metrics is None and max(edge_rms) > 0.035:
         raise ValueError("IDC music does not settle at the two encoded cuts")
 
-    cues = read_json(body / "timeline.json")
     for cue in cues:
         for edge in ("start", "end"):
             cue[f"{edge}_frame"] += cuts[0]
@@ -329,6 +389,14 @@ def compose(bookends, body, output, validation):
         "encoded_audio_rmse": errors,
         "encoded_peak": peak,
         "music_side_cut_rms": edge_rms,
+        **(
+            {
+                "score_rotation": rotation_metrics,
+                "music_bed": file_identity(output / "music-bed.wav"),
+            }
+            if rotation_metrics
+            else {}
+        ),
         "cut_frames": [file_identity(path) for path in sorted(review.glob("*.png"))],
         "video": file_identity(video),
         "captions": file_identity(captions),

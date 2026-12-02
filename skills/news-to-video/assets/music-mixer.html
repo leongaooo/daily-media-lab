@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>配乐调音台</title>
+<style>
+:root {
+  color-scheme: dark;
+  font: 16px/1.55 "Instrument Sans", "Microsoft YaHei UI", sans-serif;
+  color: #eef4f8;
+  background: #0c151e;
+  --surface: #142230;
+  --border: #304352;
+  --muted: #b2c4d2;
+  --accent: #87e5d0;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { width: min(100% - 32px, 740px); margin: 0 auto; padding: clamp(24px, 6vw, 60px) 0; }
+h1, h2, p { margin: 0; }
+h1 { font-size: clamp(32px, 6vw, 46px); font-weight: 650; line-height: 1.2; letter-spacing: -.035em; }
+h2 { font-size: 17px; }
+p { color: var(--muted); }
+header p { margin-top: 12px; }
+section, footer { margin-top: 22px; }
+.player, .fader { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
+.player-top, .fader-top, .action-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.player-top { margin-bottom: 10px; }
+.jumps { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+button { min-height: 44px; padding: 6px 14px; border: 1px solid var(--border); border-radius: 8px; background: #1f3342; color: inherit; font: inherit; cursor: pointer; }
+button:hover { background: #2c4556; }
+button:disabled { opacity: .6; cursor: wait; }
+.primary { background: var(--accent); color: #0a2b26; font-weight: 650; border-color: transparent; }
+.primary:hover { background: #b0f4e6; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+input[type=range] { width: 100%; height: 36px; margin: 5px 0 0; accent-color: var(--accent); cursor: pointer; }
+.faders { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.adjust { display: grid; grid-template-columns: 40px minmax(55px, 1fr) 40px; gap: 6px; margin-top: 12px; }
+.adjust button { padding: 3px; }
+.adjust input { width: 100%; min-height: 44px; padding: 6px; text-align: center; background: #101e29; color: inherit; border: 1px solid var(--border); border-radius: 8px; font: inherit; font-variant-numeric: tabular-nums; }
+.fader p { min-height: 3em; font-size: 14px; margin-top: 7px; }
+output, .time, #result { font-variant-numeric: tabular-nums; }
+output { color: var(--accent); font-size: 23px; font-weight: 650; white-space: nowrap; }
+.time { color: var(--muted); }
+#result { flex: 1; min-width: min(100%, 260px); padding: 11px 12px; min-height: 45px; background: #101e29; color: inherit; border: 1px solid var(--border); border-radius: 8px; font: inherit; }
+.monitor { margin-top: 14px; display: flex; gap: 8px 12px; flex-wrap: wrap; align-items: center; color: var(--muted); font-size: 14px; }
+.monitor input { width: 82px; min-height: 38px; padding: 4px 8px; color: inherit; background: #101e29; border: 1px solid var(--border); border-radius: 8px; font: inherit; }
+#peak { font-variant-numeric: tabular-nums; }
+#peak[data-clipping="true"] { color: #ffab9e; }
+#status { min-height: 24px; margin-top: 6px; font-size: 14px; }
+@media (max-width: 650px) {
+  .faders { grid-template-columns: 1fr; }
+  .fader p { min-height: 0; }
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>配乐调音台</h1>
+    <p id="episode"></p>
+  </header>
+  <section class="player" aria-label="试听">
+    <div class="player-top">
+      <button id="play" type="button" class="primary">播放</button>
+      <span class="time" id="clock">0:00 / 0:00</span>
+    </div>
+    <input id="progress" type="range" min="0" step="0.01" value="0" aria-label="试听进度">
+    <div class="jumps">
+      <button type="button" data-offset="opening">片头交接</button>
+      <button type="button" data-offset="body">正文口播</button>
+      <button type="button" data-offset="closing">片尾交接</button>
+    </div>
+    <div class="monitor">
+      <label for="monitor-db">试听总音量</label>
+      <input id="monitor-db" type="number" step="any" value="-24" inputmode="decimal" aria-describedby="monitor-help">
+      <span id="monitor-help">dB · 仅试听</span>
+      <span id="peak">输出峰值 —</span>
+    </div>
+  </section>
+  <section class="faders" aria-label="音量">
+    <div class="fader">
+      <div class="fader-top">
+        <h2><label for="bookends">片头片尾音乐</label></h2>
+        <output id="bookends-value" for="bookends">0 dB</output>
+      </div>
+      <p id="bookends-help">独立控制片头和片尾的音乐。</p>
+      <div class="adjust">
+        <button type="button" data-fader="bookends" data-delta="-0.5" aria-label="片头片尾音乐减 0.5 dB">−</button>
+        <input id="bookends" type="number" step="any" value="0" inputmode="decimal" aria-describedby="bookends-help">
+        <button type="button" data-fader="bookends" data-delta="0.5" aria-label="片头片尾音乐加 0.5 dB">+</button>
+      </div>
+    </div>
+    <div class="fader">
+      <div class="fader-top">
+        <h2><label for="voice">正文人声</label></h2>
+        <output id="voice-value" for="voice">0 dB</output>
+      </div>
+      <p id="voice-help">独立控制口播的音量。</p>
+      <div class="adjust">
+        <button type="button" data-fader="voice" data-delta="-0.5" aria-label="正文人声减 0.5 dB">−</button>
+        <input id="voice" type="number" step="any" value="0" inputmode="decimal" aria-describedby="voice-help">
+        <button type="button" data-fader="voice" data-delta="0.5" aria-label="正文人声加 0.5 dB">+</button>
+      </div>
+    </div>
+    <div class="fader">
+      <div class="fader-top">
+        <h2><label for="mixed">正文背景音乐</label></h2>
+        <output id="mixed-value" for="mixed">0 dB</output>
+      </div>
+      <p id="mixed-help">独立控制口播下方的音乐。</p>
+      <div class="adjust">
+        <button type="button" data-fader="mixed" data-delta="-0.5" aria-label="正文背景音乐减 0.5 dB">−</button>
+        <input id="mixed" type="number" step="any" value="0" inputmode="decimal" aria-describedby="mixed-help">
+        <button type="button" data-fader="mixed" data-delta="0.5" aria-label="正文背景音乐加 0.5 dB">+</button>
+      </div>
+    </div>
+  </section>
+  <p>0 dB 为当前混音的原音量，可直接输入任意正负 dB。</p>
+  <footer>
+    <div class="action-row">
+      <input id="result" type="text" readonly aria-label="可回传的调音数值">
+      <button id="copy" type="button">复制数值</button>
+      <button id="reset" type="button">重置</button>
+    </div>
+    <p id="status" role="status"></p>
+  </footer>
+</main>
+<script id="audio-data" type="application/json">MIXER_PAYLOAD_TOKEN</script>
+<script>
+"use strict";
+
+const data = JSON.parse(document.getElementById("audio-data").textContent);
+const play = document.getElementById("play");
+const progress = document.getElementById("progress");
+const clock = document.getElementById("clock");
+const status = document.getElementById("status");
+const result = document.getElementById("result");
+const monitorInput = document.getElementById("monitor-db");
+const peakDisplay = document.getElementById("peak");
+let monitorDb = monitorInput.valueAsNumber;
+const faders = ["voice", "bookends", "mixed"].map((key) => ({
+  key,
+  db: 0,
+  input: document.getElementById(key),
+  value: document.getElementById(key + "-value"),
+}));
+
+let context;
+let buses;
+let meters;
+let ready;
+let buffers;
+let sources = [];
+let position = 0;
+let startedAt = 0;
+let animation;
+let loading = false;
+
+document.getElementById("episode").textContent = data.title + " · " + data.track;
+progress.max = data.duration;
+
+function gain(db) {
+  return 10 ** (db / 20);
+}
+
+function label(db) {
+  return (db > 0 ? "+" : "") + db + " dB";
+}
+
+function applyGains() {
+  if (!buses) return;
+  // The monitor setting is manual. Each bus applies only its own fader and
+  // that fixed monitor gain, so changing one bus cannot turn down another.
+  const levels = faders.map(({ db }) => Math.fround(gain(db + monitorDb)));
+  if (levels.some((level) => !Number.isFinite(level))) {
+    status.textContent = "增益超出音频引擎范围，请降低试听总音量。";
+    return;
+  }
+  for (const [index, audioBus] of buses.entries()) {
+    audioBus.gain.setTargetAtTime(levels[index], context.currentTime, 0.02);
+  }
+  if (status.textContent.startsWith("增益超出")) status.textContent = "";
+}
+
+function updateFaders() {
+  const settings = {};
+  for (const fader of faders) {
+    const number = fader.input.valueAsNumber;
+    if (Number.isFinite(number)) fader.db = number;
+    fader.value.textContent = label(fader.db);
+    settings[fader.key] = fader.db;
+  }
+  applyGains();
+  result.value = "片头片尾音乐 " + label(settings.bookends)
+    + "，正文人声 " + label(settings.voice)
+    + "，正文背景音乐 " + label(settings.mixed);
+}
+
+function formatTime(seconds) {
+  const value = Math.floor(seconds);
+  return Math.floor(value / 60) + ":" + String(value % 60).padStart(2, "0");
+}
+
+function updateTime(seconds) {
+  progress.value = seconds;
+  clock.textContent = formatTime(seconds) + " / " + formatTime(data.duration);
+}
+
+async function prepareAudio() {
+  if (!window.AudioContext) {
+    throw new Error("浏览器不支持独立音轨试听，请用 Chrome 或 Edge 打开。");
+  }
+  context ??= new AudioContext({ sampleRate: 48000 });
+  await context.resume();
+  if (!ready) {
+    const output = context.createGain();
+    output.connect(context.destination);
+    const stereo = context.createChannelSplitter(2);
+    output.connect(stereo);
+    meters = [0, 1].map((channel) => {
+      const analyser = context.createAnalyser();
+      analyser.fftSize = 2048;
+      stereo.connect(analyser, channel);
+      return { analyser, samples: new Float32Array(analyser.fftSize) };
+    });
+    buses = [context.createGain(), context.createGain(), context.createGain()];
+    for (const bus of buses) {
+      bus.gain.value = 0;
+      bus.connect(output);
+    }
+    applyGains();
+    ready = Promise.all(data.stems.map((stem) => {
+      const bytes = Uint8Array.from(atob(stem), (char) => char.charCodeAt(0));
+      return context.decodeAudioData(bytes.buffer);
+    }));
+    try {
+      buffers = await ready;
+    } catch (error) {
+      ready = null;
+      for (const bus of buses) bus.disconnect();
+      buses = null;
+      output.disconnect();
+      stereo.disconnect();
+      meters = null;
+      throw error;
+    }
+  } else {
+    await ready;
+  }
+}
+
+function currentTime() {
+  return sources.length
+    ? Math.min(data.duration, position + Math.max(0, context.currentTime - startedAt))
+    : position;
+}
+
+function pause() {
+  position = currentTime();
+  for (const source of sources) {
+    source.stop();
+    source.disconnect();
+  }
+  sources = [];
+  cancelAnimationFrame(animation);
+  play.textContent = "播放";
+  updateTime(position);
+}
+
+function updatePeak() {
+  let peak = 0;
+  for (const { analyser, samples } of meters) {
+    analyser.getFloatTimeDomainData(samples);
+    for (const sample of samples) peak = Math.max(peak, Math.abs(sample));
+  }
+  const clipping = peak >= 1;
+  peakDisplay.dataset.clipping = clipping;
+  const readout = peak ? (20 * Math.log10(peak)).toFixed(1) + " dBFS" : "—";
+  peakDisplay.textContent = "输出峰值 " + readout + (clipping ? " · 削波" : "");
+}
+
+function tick() {
+  const now = currentTime();
+  updateTime(now);
+  updatePeak();
+  if (now >= data.duration) {
+    pause();
+  } else {
+    animation = requestAnimationFrame(tick);
+  }
+}
+
+function start() {
+  if (position >= data.duration) position = 0;
+  startedAt = context.currentTime + 0.02;
+  sources = buffers.map((buffer, index) => {
+    const source = context.createBufferSource();
+    source.buffer = buffer;
+    source.connect(buses[index]);
+    source.start(startedAt, position);
+    return source;
+  });
+  play.textContent = "暂停";
+  tick();
+}
+
+async function playAudio() {
+  if (loading) return;
+  if (sources.length) {
+    pause();
+    return;
+  }
+  loading = true;
+  play.disabled = true;
+  if (!buffers) status.textContent = "正在准备试听…";
+  try {
+    await prepareAudio();
+    status.textContent = "";
+    start();
+  } catch (error) {
+    status.textContent = error.message || "无法播放，请用 Chrome 或 Edge 打开。";
+  } finally {
+    loading = false;
+    play.disabled = false;
+  }
+}
+
+function seek(seconds, audition = false) {
+  const wasPlaying = sources.length > 0;
+  if (wasPlaying) pause();
+  position = Math.max(0, Math.min(seconds, data.duration));
+  updateTime(position);
+  if (wasPlaying || audition) void playAudio();
+}
+
+play.addEventListener("click", playAudio);
+progress.addEventListener("input", () => seek(Number(progress.value)));
+const offsets = {
+  opening: Math.max(0, data.bodyStart - 4),
+  body: data.bodyStart,
+  closing: Math.max(data.bodyStart, data.bodyEnd - 4),
+};
+for (const button of document.querySelectorAll("[data-offset]")) {
+  button.addEventListener("click", () => seek(offsets[button.dataset.offset], true));
+}
+monitorInput.addEventListener("input", () => {
+  const value = monitorInput.valueAsNumber;
+  if (Number.isFinite(value)) {
+    monitorDb = value;
+    applyGains();
+  }
+});
+monitorInput.addEventListener("blur", () => {
+  monitorInput.value = monitorDb;
+});
+for (const fader of faders) {
+  fader.input.addEventListener("input", updateFaders);
+  fader.input.addEventListener("blur", () => {
+    fader.input.value = fader.db;
+  });
+}
+for (const button of document.querySelectorAll("[data-fader]")) {
+  button.addEventListener("click", () => {
+    const fader = faders.find(({ key }) => key === button.dataset.fader);
+    fader.input.value = fader.db + Number(button.dataset.delta);
+    updateFaders();
+  });
+}
+document.getElementById("reset").addEventListener("click", () => {
+  for (const { input } of faders) input.value = 0;
+  updateFaders();
+});
+document.getElementById("copy").addEventListener("click", async () => {
+  for (const fader of faders) fader.input.value = fader.db;
+  if (typeof navigator.clipboard?.writeText === "function") {
+    try {
+      await navigator.clipboard.writeText(result.value);
+      status.textContent = "已复制三项调音数值。";
+      return;
+    } catch (error) {
+      console.info("Clipboard unavailable", error.name);
+    }
+  }
+  result.focus();
+  result.select();
+  status.textContent = "请复制已选中的三项数值。";
+});
+updateFaders();
+updateTime(0);
+</script>
+</body>
+</html>

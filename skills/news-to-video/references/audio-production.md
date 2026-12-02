@@ -40,6 +40,24 @@
 - 渲染生成 `音乐署名.txt`，并写入 `production-plan.md`。发布时把其中作者、曲名、来源、授权及改动说明放到实际发布文案或片尾，只留在本地工程不满足署名要求。
 - 音乐风格来自作者说明与编辑选择，完整解码不代表人耳听感已经认可。
 
+## 配乐调音台
+
+用户要求更换或调整视频配乐时，先生成当前候选混音和两个交接的 cue，再用 scripts/music_mixer.py preview 制作试听页并主动为用户打开。使用当前作业的输出目录。Codex 可用面板时用本机回环地址在面板打开，其他情形打开本机生成的 HTML 或提供可直接打开的本机链接。试听页保留在当期作业，包含冻结人声，只在本机使用。
+
+三项音量分别控制片头片尾音乐、正文人声、正文背景音乐。以这一次试听底稿的 0 dB 为参照，可直接输入任意有限 dB，或用按钮以 0.5 dB 微调。先填写实测切点和音乐包络，两段音乐增益在这些时间窗平滑交接。已有音乐独立母带时传 --bed 并核验可重建混音。旧片仅在能核对冻结声与原始 PCM 混音对齐时从两者恢复音乐。
+
+    python scripts/music_mixer.py preview --mix MIX.wav --voice FROZEN.wav --body-start 9 --body-end 83 --transitions 6.9 8.88 83.06 84.41 --title "节目标题" --track "曲名" --output REVIEW/music-mixer.html
+
+收到用户的三项 dB 后，沿用同一混音、冻结干声、切点、音乐转场窗及可用的 --bed，使用 music_mixer.py apply 与 --bookends-db、--voice-db、--mixed-db 生成新的 PCM 母带。用原封存画面流重新封装，按原版切点导出首尾段，并复核峰值、字幕和冻结声。回执使用实际底稿、干声与三项数值。各路增益按输入值直接应用。试听总音量手动设置，独立于各路增益，页面显示到达数字满幅的输出峰值。导出遇到满幅时明确提示预计峰值，由用户决定降低通道增益或显式设置 --output-db。
+
+### IDC 日更固定混音
+
+本机轮值的 assets/idc-music-rotation.local.json 保存当期用户确认的设置。首尾音乐 +38 dB、正文人声 +32 dB、正文背景音乐 +35 dB，试听总音量 −24 dB。正式输出统一按 −34 dB 执行，对参考底稿的净增益依次为 +4、−2、+1 dB。每期原速应用并记录回执，曲目轮值共用配置。合成检查 PCM 和编码峰值。达到满幅时报告实测峰值。
+
+再次打开已经应用固定配置的成片用于微调时，从回执读取正文人声的净增益，通过 --reference-voice-db 还原该混音的实际人声基准，再使用对应的 music-bed.wav。滑杆 0 dB 对应打开的这版混音。
+
+公开运行可在实际 runtime JSON 中配置 `idc_music_rotation`，值为相对于 runtime 的轮值 JSON 路径。轮值文件写 `first_date`、三条 `tracks` 和 `fixed_mix`。每条曲目提供 `id`、相对配置文件的 `path`、`sha256`、`attribution`、`rights` 与 `source_start_seconds`。`fixed_mix` 提供 `bookends_db`、`voice_db`、`mixed_db`、`audition_monitor_db` 和 `output_db`。按节目日期取曲，同日重做沿用同一首。音轨和运行配置由使用者准备。
+
 ## 旧项目迁移
 
 旧字段 `voice.id=zm_010`、`music.gain`、`music.tempo_multiplier` 已停用。先显式运行：
