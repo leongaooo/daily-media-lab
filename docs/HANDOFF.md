@@ -4,6 +4,8 @@
 
 ## 当前焦点
 
+本机资产层调音台常备，首尾音乐、正文人声和正文背景音乐的默认值均为 +32 dB。下一期 IDC 在正式混音后核对固定入口切换与两处交接。[EXP-16 实施核验](progress/2026-12-03-mixer-asset.md)
+
 IDC 固定片头 9 秒与尾幕 7 秒。新作以北京时间的日期建目录，走开工入口和分阶段空间预算。下一期实看、实听两处交接，核对轮值、固定增益与编码峰值。[EXP-15 实施核验](progress/2026-12-02-idc-storage-and-bookends.md)
 
 下一期 IDC 日更新稿按[日更编辑工作流](../skills/news-to-video/references/daily-editorial-workflow.md#制作侧首审与送审)从具体处境切入，制作侧先审并修订，再提炼需要用户判断的事项。EXP-14 首份真实试稿的文字验收见[本批记录](progress/2026-12-01-exp14-daily-editorial.md)。

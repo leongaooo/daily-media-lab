@@ -43,6 +43,8 @@ description: 将资讯、产品资料、研究稿或已有确认稿制作成中�
 
 ## 制作执行
 
+打开[配乐调音台](references/audio-production.md#配乐调音台)时直接使用已有的资产层试听页。配置固定入口后，正式 IDC 新作完成对应混音便同步试听音频和已确认的音量。
+
 正式 IDC 成片的片头和独立尾幕按[栏目包装](references/production-baseline.md#idc-正式交付的栏目包装)进入同一个制作入口。基线变更按[升级执行顺序](references/production-baseline.md#升级执行顺序)准备、复验、验收并启用。
 
 新一期和已有节目的正式复验共用 [统一制作入口](references/production-baseline.md)。日常作业自动读取已启用版本，复验可以明确指定候选版本和 SHA-256，并写入新的输出目录。新一期先集中送审关键幕。用户明确放行当前版本后，直接并行开展视觉精修和正式配音。口播冻结后用实测 cue 对齐镜头、动作、字幕和尾音，再由技能完成[日更成片回执](references/editorial-handoff.md#日更成片回执)要求的带声预演、合成与复核。

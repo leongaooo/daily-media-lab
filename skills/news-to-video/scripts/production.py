@@ -287,6 +287,26 @@ def compose(args, editorial, baseline):
             "artifacts": artifacts,
             "previous_delivery": source,
         }
+        packaged = validation.get("idc_bookends") if bookends else None
+        if args.mode == "new" and packaged and packaged.get("score_rotation"):
+            runtime = read_json(args.runtime) if args.runtime.is_file() else {}
+            mixer_path = runtime.get("music_mixer_asset")
+            if mixer_path is not None:
+                if (
+                    not isinstance(mixer_path, str)
+                    or Path(mixer_path).name != "music-mixer.html"
+                ):
+                    raise ValueError(
+                        "music_mixer_asset must name a music-mixer.html file"
+                    )
+                from music_mixer import publish_idc_preview
+
+                receipt["music_mixer_asset"] = publish_idc_preview(
+                    args.runtime.parent / mixer_path,
+                    packaged,
+                    args.output / "voice.wav",
+                    project.get("title") or project.get("date_label") or "IDC 资讯",
+                )
         atomic_json(receipt_path, receipt)
     return receipt
 

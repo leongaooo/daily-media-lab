@@ -1,4 +1,4 @@
-"""Build an offline two-fader audition and apply its settings to the same mix."""
+"""Build offline auditions and apply their settings to the same mix."""
 
 import argparse
 from base64 import b64encode
@@ -158,45 +158,103 @@ def apply_levels(stems, levels, *, output_db=0.0):
     return (scaled / peak) * 10 ** (requested_peak_db / 20), output_db
 
 
+def write_preview(output, stems, metadata, *, replace=False):
+    if output.exists() and not replace:
+        raise FileExistsError(output)
+    template = (SKILL / "assets/music-mixer.html").read_text(encoding="utf-8")
+    payload = {**metadata, "stems": [encode_preview(stem) for stem in stems]}
+    json_payload = json.dumps(payload, ensure_ascii=True).replace("<", "\\u003c")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=output.parent) as work:
+        staging = Path(work) / output.name
+        staging.write_text(
+            template.replace("MIXER_PAYLOAD_TOKEN", json_payload, 1),
+            encoding="utf-8",
+        )
+        if replace:
+            staging.replace(output)
+        else:
+            if output.exists():
+                raise FileExistsError(output)
+            staging.rename(output)
+
+
+def publish_idc_preview(output, packaged, voice_path, title):
+    """Recover the original faders from the validated PCM and applied gain curve."""
+    rotation = packaged["score_rotation"]
+    fixed = rotation["fixed_mix"]
+    effective = rotation["effective_channel_db"]
+    body_start, body_end = [frame * (RATE // 24) for frame in packaged["cuts"]]
+    mix, rate = sf.read(packaged["mix"]["path"], dtype="float32", always_2d=True)
+    bed, bed_rate = sf.read(
+        packaged["music_bed"]["path"], dtype="float32", always_2d=True
+    )
+    if rate != RATE or bed_rate != RATE or mix.shape != bed.shape or mix.shape[1] != 2:
+        raise ValueError("The IDC audition needs matching 48 kHz stereo masters")
+    voice = narration(voice_path, len(mix), body_start, body_end)
+    weight = music_weight(len(mix), *rotation["transitions_samples"])
+    music_gain = weight * 10 ** (effective["bookends_db"] / 20) + (1 - weight) * 10 ** (
+        effective["mixed_db"] / 20
+    )
+    base_bed = bed / music_gain
+    bookends = base_bed * weight
+    stems = (voice, bookends, base_bed - bookends)
+    levels = (fixed["voice_db"], fixed["bookends_db"], fixed["mixed_db"])
+    reconstructed, _ = apply_levels(stems, levels, output_db=fixed["output_db"])
+    if (
+        not np.isfinite(mix).all()
+        or not np.isfinite(reconstructed).all()
+        or np.max(np.abs(reconstructed - mix)) > 2**-20
+    ):
+        raise ValueError("Audition faders do not reconstruct the validated IDC mix")
+    metadata = {
+        "title": title,
+        "track": packaged["inputs"]["music"]["attribution"],
+        "duration": len(mix) / RATE,
+        "bodyStart": body_start / RATE,
+        "bodyEnd": body_end / RATE,
+        "defaults": {
+            "voice": fixed["voice_db"],
+            "bookends": fixed["bookends_db"],
+            "mixed": fixed["mixed_db"],
+            "monitor": fixed["audition_monitor_db"],
+        },
+        "revision": packaged["mix"]["sha256"],
+    }
+    write_preview(output, stems, metadata, replace=True)
+    return file_identity(output)
+
+
 def emit(args):
     if args.output.exists():
         raise FileExistsError(args.output)
     stems, metadata = make_stems(args)
+    if args.command == "preview":
+        write_preview(args.output, stems, metadata)
+        return
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=args.output.parent) as work:
         staging = Path(work) / args.output.name
-        if args.command == "preview":
-            template = (SKILL / "assets/music-mixer.html").read_text(encoding="utf-8")
-            metadata["stems"] = [encode_preview(stem) for stem in stems]
-            json_payload = json.dumps(metadata, ensure_ascii=True).replace(
-                "<", "\\u003c"
-            )
-            staging.write_text(
-                template.replace("MIXER_PAYLOAD_TOKEN", json_payload, 1),
-                encoding="utf-8",
-            )
-        else:
-            levels = (args.voice_db, args.bookends_db, args.mixed_db)
-            combined, output_db = apply_levels(stems, levels, output_db=args.output_db)
-            sf.write(staging, combined, RATE, subtype="PCM_24", format="WAV")
+        levels = (args.voice_db, args.bookends_db, args.mixed_db)
+        combined, output_db = apply_levels(stems, levels, output_db=args.output_db)
+        sf.write(staging, combined, RATE, subtype="PCM_24", format="WAV")
         if args.output.exists():
             raise FileExistsError(args.output)
         staging.rename(args.output)
 
-    if args.command == "apply":
-        atomic_json(
-            args.output.with_suffix(".mixer.json"),
-            {
-                "reference_mix": file_identity(args.mix),
-                "frozen_voice": file_identity(args.voice),
-                "bookends_db": args.bookends_db,
-                "voice_db": args.voice_db,
-                "output_db": output_db,
-                "reference_voice_db": args.reference_voice_db,
-                "mixed_db": args.mixed_db,
-                "mix": file_identity(args.output),
-            },
-        )
+    atomic_json(
+        args.output.with_suffix(".mixer.json"),
+        {
+            "reference_mix": file_identity(args.mix),
+            "frozen_voice": file_identity(args.voice),
+            "bookends_db": args.bookends_db,
+            "voice_db": args.voice_db,
+            "output_db": output_db,
+            "reference_voice_db": args.reference_voice_db,
+            "mixed_db": args.mixed_db,
+            "mix": file_identity(args.output),
+        },
+    )
 
 
 def main():

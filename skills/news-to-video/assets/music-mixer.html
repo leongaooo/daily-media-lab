@@ -139,6 +139,8 @@ const status = document.getElementById("status");
 const result = document.getElementById("result");
 const monitorInput = document.getElementById("monitor-db");
 const peakDisplay = document.getElementById("peak");
+const defaults = data.defaults ?? {};
+if (Number.isFinite(defaults.monitor)) monitorInput.value = defaults.monitor;
 let monitorDb = monitorInput.valueAsNumber;
 const faders = ["voice", "bookends", "mixed"].map((key) => ({
   key,
@@ -146,6 +148,9 @@ const faders = ["voice", "bookends", "mixed"].map((key) => ({
   input: document.getElementById(key),
   value: document.getElementById(key + "-value"),
 }));
+for (const fader of faders) {
+  if (Number.isFinite(defaults[fader.key])) fader.input.value = defaults[fader.key];
+}
 
 let context;
 let buses;
@@ -387,6 +392,45 @@ document.getElementById("copy").addEventListener("click", async () => {
   result.select();
   status.textContent = "请复制已选中的三项数值。";
 });
+
+if (data.revision) {
+  const storageKey = "news-to-video.mixer-levels";
+  const storageMessage = "浏览器无法保留调音设置，重新打开时会加载已确认音量。";
+  try {
+    const saved = JSON.parse(window.localStorage.getItem(storageKey));
+    if (saved?.revision === data.revision) {
+      for (const fader of faders) {
+        const level = saved.levels?.[fader.key];
+        if (Number.isFinite(level)) fader.input.value = level;
+      }
+      if (Number.isFinite(saved.monitorDb)) {
+        monitorInput.value = saved.monitorDb;
+        monitorDb = saved.monitorDb;
+      }
+    }
+  } catch {
+    status.textContent = storageMessage;
+  }
+
+  function saveLevels() {
+    try {
+      window.localStorage.setItem(storageKey, JSON.stringify({
+        revision: data.revision,
+        levels: Object.fromEntries(faders.map(({ key, db }) => [key, db])),
+        monitorDb,
+      }));
+    } catch {
+      status.textContent = storageMessage;
+    }
+  }
+
+  // Persist the numbers after the existing controls apply them.
+  for (const { input } of faders) input.addEventListener("input", saveLevels);
+  monitorInput.addEventListener("input", saveLevels);
+  for (const button of document.querySelectorAll("[data-fader], #reset")) {
+    button.addEventListener("click", saveLevels);
+  }
+}
 updateFaders();
 updateTime(0);
 </script>

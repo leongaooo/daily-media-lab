@@ -873,6 +873,18 @@
       ]
     },
     {
+      "id": 132,
+      "name": "persistent-music-mixer-asset",
+      "prompt": "调音台放在资产层，打开回显上次音量。有新配音时同步入口和调音设置。",
+      "expected_output": "已有入口直接打开，复用已有音频。配置了本机入口时，正式 IDC 新作在完整混音验证后原子替换试听。页面回显同一版本的手动调节，新版加载已确认设置。复验和失败输出保留当前入口。",
+      "files": [
+        "references/audio-production.md",
+        "scripts/production.py",
+        "scripts/music_mixer.py",
+        "assets/music-mixer.html"
+      ]
+    },
+    {
       "id": 131,
       "name": "daily-editorial-review-only-decisions",
       "prompt": "我不审整份日更口播。你先审和修，只提炼还需要我判断的问题。没有就算通过。另有一段已确认的口播。",
