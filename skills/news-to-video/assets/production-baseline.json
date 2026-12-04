@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "2026.12.01-1",
+  "version": "2026.12.03-1",
   "frame": {
     "width": 1920,
     "height": 1080,
@@ -25,5 +25,6 @@
     "generation_speed": 1.15,
     "playback_rate": 1
   },
-  "idc_bookends": true
+  "idc_bookends": true,
+  "idc_bookend_visuals": "sealed_assets"
 }

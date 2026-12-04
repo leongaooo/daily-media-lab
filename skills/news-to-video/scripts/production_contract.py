@@ -8,6 +8,7 @@ import re
 
 from daily_editorial import validate_plan
 from episode import (
+    baseline_snapshot,
     file_identity,
     read_json,
     validate_animatic_receipt,
@@ -82,6 +83,11 @@ def resolve_baseline(explicit=None, checksum=None):
         raise ValueError("Production expects one voice and final playback at 1.0")
     if type(baseline.get("idc_bookends", False)) is not bool:
         raise ValueError("Invalid IDC bookend baseline setting")
+    if "idc_bookend_visuals" in baseline and (
+        not baseline.get("idc_bookends")
+        or baseline["idc_bookend_visuals"] != "sealed_assets"
+    ):
+        raise ValueError("Invalid IDC bookend visual policy")
     return Baseline(
         expected_path, checksum, baseline, "active" if explicit is None else "candidate"
     )
@@ -187,12 +193,13 @@ def same_visual_baseline(preview, baseline):
         return False
     # The new packaging occurs after the reviewed body. Other policy changes
     # still require a preview under the selected baseline.
-    old = read_json(preview["baseline"]["path"])
-    candidate_body = {
-        key: value for key, value in baseline.document.items()
-        if key not in {"version", "idc_bookends"}
+    old = read_json(baseline_snapshot(preview["baseline"]))
+    packaging_keys = {"version", "idc_bookends", "idc_bookend_visuals"}
+    return {key: value for key, value in old.items() if key not in packaging_keys} == {
+        key: value
+        for key, value in baseline.document.items()
+        if key not in packaging_keys
     }
-    return {key: value for key, value in old.items() if key != "version"} == candidate_body
 
 
 def verify_visual_refinement(

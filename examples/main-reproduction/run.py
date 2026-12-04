@@ -471,7 +471,7 @@ def inspect(output, job, shots, cues, ffprobe, silent):
     return metrics
 
 
-def add_bookends(job, project, runtime):
+def add_bookends(job, project, runtime, *, fixed):
     """Generate local fixture assets for the authorized B-voice reproduction."""
     rate = 48000
     time = np.arange(10 * rate) / rate
@@ -485,8 +485,8 @@ def add_bookends(job, project, runtime):
         "attribution": "Generated sine tone",
         "rights": "Synthetic fixture",
     }
-    atomic_json(runtime, settings)
     project["idc_bookends"] = {}
+    pictures = {}
     for name, color in (("opening", "navy"), ("closing", "purple")):
         frame_count = BOOKEND_FRAMES[name]
         picture = job / f"{name}.mp4"
@@ -507,15 +507,27 @@ def add_bookends(job, project, runtime):
             "yuv420p",
             picture,
         )
-        project["idc_bookends"][name] = {
+        pictures[name] = {
             "path": picture.name,
             "sha256": file_identity(picture)["sha256"],
             "frames": frame_count,
+        }
+        project["idc_bookends"][name] = {
             "source_start": 0,
             "fade_in_seconds": 0.5,
             "fade_out_seconds": 0.5,
             "gain_db": 0,
         }
+        if not fixed:
+            project["idc_bookends"][name].update(pictures[name])
+    if fixed:
+        policy = job / "synthetic-bookend-pictures.json"
+        atomic_json(
+            policy,
+            {"schema_version": 1, "asset_id": "synthetic-main-fixture", "pictures": pictures},
+        )
+        settings["idc_bookend_picture_policy"] = policy.name
+    atomic_json(runtime, settings)
 
 
 def run(args):
@@ -655,7 +667,10 @@ def run(args):
         animatic_review_receipt="animatic-review.json",
     )
     if baseline.document.get("idc_bookends"):
-        add_bookends(job, project, runtime)
+        add_bookends(
+            job, project, runtime,
+            fixed=baseline.document.get("idc_bookend_visuals") == "sealed_assets",
+        )
     project_path = job / "project.json"
     atomic_json(project_path, project)
     output = job / "delivery"

@@ -24,9 +24,13 @@ IDC 日更在步骤 1 标明片头进入正文、正文进入尾幕的视觉锚�
 
 当已选基线启用 IDC 栏目包装时，含 IDC 证据包的正式新作和复验都通过同一个入口合成独立片头、正文和尾幕。放行后在带声预演中以 1× 看过两处交接，并以同样方法检查编码片。正文按原速沿用冻结口播和封存画面。SRT 与正文字幕整体对齐到片头后的实际起点。 正文从第 216 帧开始。2026-12-02 前的历史节目正式复验沿用原期首尾时长。
 
-项目的 `idc_bookends` 提供 `opening` 和 `closing`。每段填写已封存的 1920×1080、24 fps H.264 MP4 的 `path`、`sha256` 和整数 `frames`，以及原曲取段 `source_start`、`fade_in_seconds`、`fade_out_seconds` 与 `gain_db`。两段画面分别制作，重要内容和字幕区按正式画幅检查。正文首条字幕进入点和尾字幕结束点由实测 cue 决定。片头固定 216 帧（9 秒），尾幕固定 168 帧（7 秒）。构图及音乐取段随当期内容调整。
+固定画面基线从受信任的栏目资产策略读取片头和尾幕。长期保存两段可编辑源及 1920×1080、24 fps H.264 MP4。片头固定 216 帧（9 秒），尾幕固定 168 帧（7 秒）。策略绑定资产 ID、文件、帧数和 SHA-256，成片回执记录策略和两段素材的身份，并逐帧比对合成画面。
+
+项目的 `idc_bookends.opening` 和 `idc_bookends.closing` 只填写 `source_start`、`fade_in_seconds`、`fade_out_seconds` 和 `gain_db`。迁移时去掉这两段中旧的 `path`、`sha256`、`frames`，保留原配乐字段。受信任策略用 `schema_version: 1`、`asset_id` 和 `pictures.opening/closing`，每段包含相对策略文件的 `path`、`sha256` 和 `frames`。本机使用基线旁的 `idc-bookend-picture.local.json`，也可由维护者在独立 runtime 通过 `idc_bookend_picture_policy` 指定策略。栏目画面不包含新闻日期、当期卡片和当期互动题，相关内容由正文及发布文案承接。2026-12-02 之前的历史复验沿用原期片段和旧配置，日期取已登记的编辑计划。
 
 维护者的本机发行使用单独管理的固定曲目配置。公开工作区在传入的 runtime JSON 中指定 `idc_bookend_music`，字段为相对 runtime 的 `path`、原始 WAV 的 `sha256`、`attribution` 与 `rights`。输入须是授权或原创的 48 kHz 立体声 WAV。也可以配置 [按节目日期轮值的曲库](audio-production.md#配乐调音台)。正式回执绑定曲源、两个切点、编码前后比较、移位 SRT 及切点抽帧。完整原速观看和分设备试听在看片时逐项记录。保留片头、尾幕的可编辑源及封存 MP4 供恢复。
+
+正式交付消息从 `delivery_copy.headline` 复制标题。修订可通过 `revalidate --publish-title` 绑定已确认的标题。
 
 ## 升级执行顺序
 

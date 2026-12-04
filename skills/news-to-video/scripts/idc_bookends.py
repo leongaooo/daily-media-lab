@@ -12,6 +12,9 @@ RATE = 48000
 FRAME_SAMPLES = RATE // FPS
 BOOKEND_FRAMES = {"opening": 9 * FPS, "closing": 7 * FPS}
 POLICY_NAME = "idc-bookend-music.local.json"
+PICTURE_POLICY_NAME = "idc-bookend-picture.local.json"
+MUSIC_SETTINGS = {"source_start", "fade_in_seconds", "fade_out_seconds", "gain_db"}
+PICTURE_SETTINGS = {"path", "sha256", "frames"}
 
 
 @dataclass(frozen=True)
@@ -19,9 +22,42 @@ class Bookends:
     music: dict
     opening: dict
     closing: dict
+    visual_policy: dict | None = None
 
     def inputs(self):
-        return {"music": self.music, "opening": self.opening, "closing": self.closing}
+        inputs = {"music": self.music, "opening": self.opening, "closing": self.closing}
+        if self.visual_policy:
+            inputs["visual_policy"] = self.visual_policy
+        return inputs
+
+
+def fixed_pictures(baseline, runtime_path):
+    """Resolve the trusted packaging policy outside the per-episode project."""
+    path = baseline.path.with_name(PICTURE_POLICY_NAME)
+    if not path.is_file():
+        runtime = read_json(runtime_path) if runtime_path.is_file() else {}
+        configured = runtime.get("idc_bookend_picture_policy")
+        if not isinstance(configured, str) or not configured.strip():
+            raise ValueError("Configure a trusted IDC fixed picture policy")
+        path = runtime_path.parent / configured
+    identity = file_identity(path)
+    policy = read_json(path)
+    verify_identity(identity)
+    if (
+        policy.get("schema_version") != 1
+        or not isinstance(policy.get("asset_id"), str)
+        or not policy["asset_id"].strip()
+        or set(policy.get("pictures", {})) != BOOKEND_FRAMES.keys()
+    ):
+        raise ValueError("Invalid IDC fixed picture policy")
+    return (
+        path.parent,
+        policy["pictures"],
+        {
+            "asset_id": policy["asset_id"],
+            "policy": identity,
+        },
+    )
 
 
 def prepare(project, root, packages, baseline, runtime_path, *, historical=False):
@@ -34,6 +70,21 @@ def prepare(project, root, packages, baseline, runtime_path, *, historical=False
     config = project.get("idc_bookends")
     if not isinstance(config, dict) or set(config) != {"opening", "closing"}:
         raise ValueError("IDC production requires opening and closing in idc_bookends")
+    fixed = (
+        baseline.document.get("idc_bookend_visuals") == "sealed_assets"
+        and not historical
+    )
+    visual_policy = None
+    pictures = config
+    picture_root = root
+    if fixed:
+        for name, row in config.items():
+            if not isinstance(row, dict) or set(row) != MUSIC_SETTINGS:
+                raise ValueError(
+                    f"IDC {name} uses fixed column artwork. "
+                    "Keep only music settings in project idc_bookends."
+                )
+        picture_root, pictures, visual_policy = fixed_pictures(baseline, runtime_path)
     from idc_music_rotation import select_score
 
     selection = select_score(baseline, project, runtime_path)
@@ -73,17 +124,11 @@ def prepare(project, root, packages, baseline, runtime_path, *, historical=False
     segments = {}
     for name in ("opening", "closing"):
         row = config[name]
-        if not isinstance(row, dict) or set(row) != {
-            "path",
-            "sha256",
-            "frames",
-            "source_start",
-            "fade_in_seconds",
-            "fade_out_seconds",
-            "gain_db",
-        }:
+        picture_row = pictures[name]
+        required = PICTURE_SETTINGS if fixed else MUSIC_SETTINGS | PICTURE_SETTINGS
+        if not isinstance(picture_row, dict) or set(picture_row) != required:
             raise ValueError(f"Invalid IDC {name} picture and music configuration")
-        count = row["frames"]
+        count = picture_row["frames"]
         gain = row["gain_db"]
         if type(count) is not int or count < 2:
             raise ValueError(f"IDC {name} needs a positive frame span")
@@ -94,9 +139,10 @@ def prepare(project, root, packages, baseline, runtime_path, *, historical=False
             )
         if not bounded_number(-gain if type(gain) in (int, float) else None, 80):
             raise ValueError(f"IDC {name} music gain must be between -80 and 0 dB")
-        picture = file_identity(root / row["path"])
-        if picture["sha256"] != row["sha256"]:
-            raise ValueError(f"IDC {name} picture checksum mismatch")
+        picture = file_identity(picture_root / picture_row["path"])
+        if picture["sha256"] != picture_row["sha256"]:
+            label = "fixed" if fixed else "project"
+            raise ValueError(f"IDC {name} {label} picture checksum mismatch")
         offset, edges = music_window(row, RATE, count * FRAME_SAMPLES)
         if min(edges) < 2:
             raise ValueError(f"IDC {name} requires audible music with two fades")
@@ -112,7 +158,7 @@ def prepare(project, root, packages, baseline, runtime_path, *, historical=False
         == segments["closing"]["picture"]["sha256"]
     ):
         raise ValueError("IDC opening and closing need independent picture segments")
-    return Bookends(music, segments["opening"], segments["closing"])
+    return Bookends(music, segments["opening"], segments["closing"], visual_policy)
 
 
 def ffmpeg(*arguments, capture=False):
@@ -369,16 +415,26 @@ def compose(bookends, body, output, validation):
     )
     review = output / "bookend-review"
     review.mkdir(exist_ok=True)
+    cut_frames = []
     for frame in (cuts[0] - 1, cuts[0], cuts[1] - 1, cuts[1]):
+        target = review / f"frame-{frame:06d}.png"
+        target.unlink(missing_ok=True)
+        # H.264 segments can switch stream properties at a cut. Keep the
+        # filter's frame index global and require the requested image on disk.
         ffmpeg(
+            "-reinit_filter",
+            0,
             "-i",
             video,
             "-vf",
             f"select=eq(n\\,{frame})",
+            "-fps_mode",
+            "passthrough",
             "-frames:v",
             1,
-            review / f"frame-{frame:06d}.png",
+            target,
         )
+        cut_frames.append(file_identity(target))
     return {
         "inputs": bookends.inputs(),
         "cuts": cuts,
@@ -397,7 +453,7 @@ def compose(bookends, body, output, validation):
             if rotation_metrics
             else {}
         ),
-        "cut_frames": [file_identity(path) for path in sorted(review.glob("*.png"))],
+        "cut_frames": cut_frames,
         "video": file_identity(video),
         "captions": file_identity(captions),
         "mix": file_identity(output / "mix.wav"),

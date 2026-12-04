@@ -142,11 +142,28 @@ def compose(args, editorial, baseline):
     project = read_json(args.project)
     if args.mode == "new":
         binding["draft"] = locked_script(editorial, project)
+    plan_date = editorial.plan["publish_date"]
+    headline = args.publish_title or editorial.plan["headline"]
+    if not headline.strip() or len(headline.splitlines()) != 1:
+        raise ValueError("The publication title must be one nonblank line")
+    delivery_copy = {
+        "headline": headline.strip(),
+        "interaction": editorial.plan["interaction"],
+    }
 
     def prepare_bookends(document):
-        historical = args.mode == "revalidate" and date.fromisoformat(
-            document.get("date_label") or "2026-12-02"
-        ) < date(2026, 12, 2)
+        historical = args.mode == "revalidate" and date.fromisoformat(plan_date) < date(
+            2026, 12, 2
+        )
+        if (
+            baseline.document.get("idc_bookend_visuals") == "sealed_assets"
+            and any(package["domain"] == "idc" for package in editorial.packages)
+            and not historical
+            and document.get("date_label") != plan_date
+        ):
+            raise ValueError(
+                "The IDC project date must match the registered editorial plan"
+            )
         return idc_bookends.prepare(
             document,
             args.project.parent,
@@ -172,11 +189,7 @@ def compose(args, editorial, baseline):
     if source:
         keep.append(Path(source["path"]))
     if bookends:
-        keep.extend(
-            Path(segment["picture"]["path"])
-            for segment in (bookends.opening, bookends.closing)
-        )
-        keep.append(Path(bookends.music["path"]))
+        keep.extend(input_paths(bookends.inputs()))
     job = managed_job(args.output)
     if args.mode == "new" and job:
         start_job(job, keep=keep)
@@ -193,6 +206,7 @@ def compose(args, editorial, baseline):
             "inputs": inputs,
             "baseline": baseline.identity(),
             "selected_voice": baseline.document["voice"]["id"],
+            "delivery_copy": delivery_copy,
         }
         if bookends:
             expected["idc_bookends"] = bookends.inputs()
@@ -288,7 +302,11 @@ def compose(args, editorial, baseline):
             "previous_delivery": source,
         }
         packaged = validation.get("idc_bookends") if bookends else None
-        if args.mode == "new" and packaged and packaged.get("score_rotation"):
+        if (
+            (args.mode == "new" or args.update_mixer)
+            and packaged
+            and packaged.get("score_rotation")
+        ):
             runtime = read_json(args.runtime) if args.runtime.is_file() else {}
             mixer_path = runtime.get("music_mixer_asset")
             if mixer_path is not None:
@@ -305,7 +323,7 @@ def compose(args, editorial, baseline):
                     args.runtime.parent / mixer_path,
                     packaged,
                     args.output / "voice.wav",
-                    project.get("title") or project.get("date_label") or "IDC 资讯",
+                    delivery_copy["headline"],
                 )
         atomic_json(receipt_path, receipt)
     return receipt
@@ -320,7 +338,9 @@ def main():
     opening.add_argument("--job", required=True, type=Path)
     for mode in ("probe", "new", "revalidate"):
         command = modes.add_parser(mode)
-        command.set_defaults(baseline=None, baseline_sha256=None)
+        command.set_defaults(
+            baseline=None, baseline_sha256=None, publish_title=None, update_mixer=False
+        )
         command.add_argument("--episode", type=Path, required=True)
         if mode == "probe":
             continue
@@ -336,6 +356,10 @@ def main():
         if mode == "revalidate":
             command.add_argument("--baseline", type=Path)
             command.add_argument("--baseline-sha256")
+            command.add_argument(
+                "--publish-title", help="Approved title for this revision"
+            )
+            command.add_argument("--update-mixer", action="store_true")
     args = parser.parse_args()
     try:
         if args.mode == "start":

@@ -86,6 +86,33 @@ class IDCBookendTest(unittest.TestCase):
                     self.prepare()
                 self.project["idc_bookends"][name]["frames"] = frames
 
+    def test_fixed_pictures_are_selected_outside_the_project(self):
+        self.baseline.document["idc_bookend_visuals"] = "sealed_assets"
+        with self.assertRaisesRegex(ValueError, "uses fixed column artwork"):
+            self.prepare()
+
+        pictures = {
+            name: {key: row.pop(key) for key in idc_bookends.PICTURE_SETTINGS}
+            for name, row in self.project["idc_bookends"].items()
+        }
+        with self.assertRaisesRegex(ValueError, "trusted IDC fixed picture policy"):
+            self.prepare()
+        policy = self.root / idc_bookends.PICTURE_POLICY_NAME
+        atomic_json(
+            policy, {"schema_version": 1, "asset_id": "column", "pictures": pictures}
+        )
+        prepared = self.prepare()
+        self.assertEqual(prepared.visual_policy["policy"], file_identity(policy))
+        self.assertEqual(
+            prepared.opening["picture"]["sha256"], pictures["opening"]["sha256"]
+        )
+        with (self.root / pictures["opening"]["path"]).open("ab") as sealed:
+            sealed.write(b"changed")
+        with self.assertRaisesRegex(
+            ValueError, "opening fixed picture checksum mismatch"
+        ):
+            self.prepare()
+
     def test_runtime_score_rotation_repeats_by_programme_date(self):
         config_folder = self.root / "config"
         config_folder.mkdir()

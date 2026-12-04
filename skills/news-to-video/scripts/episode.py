@@ -12,6 +12,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import tempfile
 import subprocess
 from urllib.parse import urlsplit
@@ -69,7 +70,30 @@ def file_identity(path):
     }
 
 
+def baseline_snapshot(identity):
+    """Use the archived baseline bytes when the installed pointer has moved on."""
+    original = Path(identity["path"])
+    actual = file_identity(original)
+    if actual == identity:
+        return original
+    if (
+        original.name == "production-baseline.json"
+        and original.parent.name == "assets"
+        and re.fullmatch(r"[0-9a-f]{64}", identity["sha256"])
+    ):
+        archive = original.parent / "baseline-history" / f"{identity['sha256']}.json"
+        if archive.is_file() and {
+            **file_identity(archive),
+            "path": identity["path"],
+        } == identity:
+            return archive
+    raise ValueError(f"Artifact identity changed: {identity['path']}")
+
+
 def verify_identity(identity):
+    if Path(identity["path"]).name == "production-baseline.json":
+        baseline_snapshot(identity)
+        return
     actual = file_identity(identity["path"])
     if actual != identity:
         raise ValueError(f"Artifact identity changed: {identity['path']}")
