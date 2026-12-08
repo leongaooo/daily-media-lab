@@ -524,7 +524,11 @@ def add_bookends(job, project, runtime, *, fixed):
         policy = job / "synthetic-bookend-pictures.json"
         atomic_json(
             policy,
-            {"schema_version": 1, "asset_id": "synthetic-main-fixture", "pictures": pictures},
+            {
+                "schema_version": 1,
+                "asset_id": "synthetic-main-fixture",
+                "pictures": pictures,
+            },
         )
         settings["idc_bookend_picture_policy"] = policy.name
     atomic_json(runtime, settings)
@@ -538,14 +542,22 @@ def run(args):
     job = args.job.resolve()
     job.mkdir(parents=True, exist_ok=False)
     runtime = job / "runtime.json"
-    atomic_json(
-        runtime,
-        {
-            "font": str(args.font),
-            "ffprobe": str(args.ffprobe),
-            "remotion_install": str(args.remotion),
-        },
-    )
+    runtime_config = {
+        "font": str(args.font),
+        "ffprobe": str(args.ffprobe),
+        "remotion_install": str(args.remotion),
+    }
+    if args.showreel_scripts:
+        if not args.silent:
+            raise ValueError("The public motion-showreel fixture uses silent input")
+        ffmpeg = args.ffprobe.with_name("ffmpeg" + args.ffprobe.suffix)
+        runtime_config.update(
+            motion_showreel_renderer=str(args.showreel_scripts / "render.mjs"),
+            motion_showreel_dependencies=str(args.showreel_scripts),
+            motion_showreel_browser=str(args.browser),
+            motion_showreel_ffmpeg=str(ffmpeg),
+        )
+    atomic_json(runtime, runtime_config)
     os.environ["NEWS_TO_VIDEO_BROWSER"] = str(args.browser)
     scenes = [{"segments": SILENT_SEGMENTS if args.silent else SEGMENTS}]
     sources = prepare_editorial(job, scenes[0]["segments"])
@@ -583,7 +595,11 @@ def run(args):
         "scenes": scenes,
     }
     atomic_json(preview_project, project)
-    script("check_runtime", "--runtime", runtime, "--project", preview_project)
+    if not args.showreel_scripts:
+        script("check_runtime", "--runtime", runtime, "--project", preview_project)
+    engine_args = (
+        ["--visual-engine", "motion_showreel"] if args.showreel_scripts else []
+    )
     preview = job / ("delivery" if args.silent else "preview")
     script(
         "render",
@@ -593,6 +609,7 @@ def run(args):
         preview,
         "--runtime",
         runtime,
+        *engine_args,
     )
     preview_metrics = inspect(preview, job, shots, cues, args.ffprobe, args.silent)
     (preview / "player.html").write_text("<video></video>", encoding="utf-8")
@@ -611,6 +628,9 @@ def run(args):
                 "default_voice": default_voice,
                 "fixture_voice": None,
                 "mode": "silent_caption_test",
+                "visual_engine": read_json(preview / "validation.json")[
+                    "visual_engine"
+                ],
                 "frames": shots[-1]["end_frame"],
                 "cues": len(cues),
                 "full_decode": True,
@@ -668,7 +688,9 @@ def run(args):
     )
     if baseline.document.get("idc_bookends"):
         add_bookends(
-            job, project, runtime,
+            job,
+            project,
+            runtime,
             fixed=baseline.document.get("idc_bookend_visuals") == "sealed_assets",
         )
     project_path = job / "project.json"
@@ -742,4 +764,5 @@ if __name__ == "__main__":
         parser.add_argument(
             f"--{argument}", required=True, type=lambda value: Path(value).resolve()
         )
+    parser.add_argument("--showreel-scripts", type=lambda value: Path(value).resolve())
     run(parser.parse_args())

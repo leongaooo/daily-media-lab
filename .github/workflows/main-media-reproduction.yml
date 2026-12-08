@@ -70,6 +70,29 @@ jobs:
             'B-voice check: active configuration only.'
           ) | Add-Content -Path $env:GITHUB_STEP_SUMMARY -Encoding utf8
 
+      - name: Rebuild the silent fixture with the motion-showreel candidate
+        run: |
+          $checkout = "$env:RUNNER_TEMP/garden-skills"
+          $showreel = "$checkout/skills/motion-showreel/scripts"
+          git init $checkout
+          git -C $checkout fetch --depth 1 https://github.com/ConardLi/garden-skills.git f2d7adeaf53dcce3d0eb19cbffe8c04f4c636c2a
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          git -C $checkout checkout --detach FETCH_HEAD
+          if ($LASTEXITCODE -or (git -C $checkout rev-parse HEAD) -ne 'f2d7adeaf53dcce3d0eb19cbffe8c04f4c636c2a') { throw 'Unexpected motion-showreel identity' }
+          npm.cmd ci --prefix $showreel --ignore-scripts --no-audit --no-fund
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $fixture = "$env:RUNNER_TEMP/showreel-reproduction"
+          python examples/main-reproduction/run.py --job $fixture `
+            --blender "$env:RUNNER_TEMP/blender-4.4.3-windows-x64/blender.exe" `
+            --font "$env:RUNNER_TEMP/NotoSansCJKsc-Regular.otf" `
+            --ffprobe (Get-Command ffprobe.exe).Source `
+            --remotion "$env:RUNNER_TEMP/remotion" `
+            --browser "$env:ProgramFiles/Google/Chrome/Application/chrome.exe" `
+            --showreel-scripts $showreel --silent
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $report = Get-Content -Raw "$fixture/reproduction.json" | ConvertFrom-Json
+          if ($report.visual_engine -ne 'motion_showreel' -or -not $report.full_decode) { throw 'The candidate engine did not produce the verified fixture' }
+
       - uses: actions/upload-artifact@v4
         with:
           name: silent-caption-fixture-${{ github.sha }}

@@ -1,4 +1,4 @@
-"""Measure managed jobs and reclaim verified Remotion intermediates."""
+"""Measure managed jobs and reclaim verified composition intermediates."""
 
 import argparse
 import json
@@ -162,9 +162,12 @@ def render_storage(project, output, min_free_bytes=None, *, keep=()):
     plain_chain(parent)
     if parent.stat().st_dev != job.stat().st_dev:
         raise ValueError(f"{output} must be on the job volume")
-    with job_guard(job), stage_storage(
-        job, min_free_bytes, "Composition and encoding", keep=(project, *keep)
-    ) as free:
+    with (
+        job_guard(job),
+        stage_storage(
+            job, min_free_bytes, "Composition and encoding", keep=(project, *keep)
+        ) as free,
+    ):
         output.mkdir(parents=True, exist_ok=True)
         report = {
             "job": str(job),
@@ -276,7 +279,14 @@ def clean_rendered_stage(project, base, output, receipt, *, reason, apply=False)
     plain_chain(video_path)
     validation = read_json(validation_path)
     artifact = validation.get("artifacts", {}).get("video.mp4", {})
-    total_frames = validation.get("remotion_editorial", {}).get("picture_frame_count")
+    engine = validation.get("visual_engine", "remotion_editorial")
+    stage_directories = {
+        "remotion_editorial": ("remotion", "public"),
+        "motion_showreel": ("motion-showreel",),
+    }
+    if engine not in stage_directories:
+        raise ValueError("Cleanup requires a known composition engine")
+    total_frames = validation.get(engine, {}).get("picture_frame_count")
     if (
         validation.get("full_decode_passed") is not True
         or type(total_frames) is not int
@@ -286,7 +296,7 @@ def clean_rendered_stage(project, base, output, receipt, *, reason, apply=False)
         raise ValueError(
             "Cleanup requires the decoded delivery and its verified identity"
         )
-    public = output / "remotion" / "public"
+    public = output.joinpath(*stage_directories[engine])
     stage_root = public / "narrative"
     manifest_path = Path(os.path.abspath(base / project["narrative_manifest"]))
     if not manifest_path.is_relative_to(job):

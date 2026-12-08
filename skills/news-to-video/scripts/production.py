@@ -183,6 +183,8 @@ def compose(args, editorial, baseline):
             str(render_output),
             "--runtime",
             str(args.runtime),
+            "--visual-engine",
+            baseline.document.get("composition_engine", render.ENGINE),
         ]
     )
     keep = [args.episode, *input_paths(binding), *input_paths(inputs)]
@@ -242,11 +244,12 @@ def compose(args, editorial, baseline):
             raise ValueError("Effective baseline changed while rendering")
         validation = read_json(render_output / "validation.json")
         frozen = validation.get("frozen_audio") or {}
-        rail = validation["remotion_editorial"]
+        rail = validation[options.visual_engine]
         if (
             validation.get("production_baseline") != baseline.identity()
             or validation.get("visual_refinement") != inputs.get("visual_review")
             or not validation["full_decode_passed"]
+            or validation["visual_engine"] != options.visual_engine
             or frozen.get("sha256") != inputs["frozen_audio"]["sha256"]
             or frozen.get("cue_sha256") != inputs["cues"]["sha256"]
             or frozen.get("tts_invoked") is not False
@@ -267,7 +270,7 @@ def compose(args, editorial, baseline):
                 copyfile(render_output / name, args.output / name)
             validation["duration"] = packaged["frame_count"] / validation["fps"]
             validation["encoded_metadata"]["duration"] = validation["duration"]
-            validation["remotion_editorial"]["picture_frame_count"] = packaged[
+            validation[options.visual_engine]["picture_frame_count"] = packaged[
                 "frame_count"
             ]
             validation["idc_bookends"] = packaged
@@ -380,6 +383,9 @@ def main():
             result = {
                 "production_track": PRODUCTION_TRACK,
                 **baseline.identity(),
+                "composition_engine": baseline.document.get(
+                    "composition_engine", "remotion_editorial"
+                ),
                 "episode_id": editorial.episode["episode_id"],
                 **editorial.binding(),
             }

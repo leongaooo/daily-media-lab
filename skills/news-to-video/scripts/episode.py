@@ -283,10 +283,11 @@ def validate_animatic_receipt(
     _validate_preview_media(receipt, preview_project, motion["frame_count"])
     validation = read_json(receipt["validation"]["path"])
     artifacts = validation.get("artifacts", {})
+    engine = validation.get("visual_engine", "remotion_editorial")
     if (
         validation.get("full_decode_passed") is not True
-        or validation.get("remotion_editorial", {}).get("captions_in_video")
-        != "bottom_rail"
+        or engine not in ("remotion_editorial", "motion_showreel")
+        or validation.get(engine, {}).get("captions_in_video") != "bottom_rail"
         or artifacts.get("video.mp4") != receipt["preview"]
         or artifacts.get("motion-report.json") != receipt["motion_report"]
         or artifacts.get("voice.wav", {}).get("sha256") != window["window"]["sha256"]

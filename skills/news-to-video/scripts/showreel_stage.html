@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>日更合成</title>
+<link rel="icon" href="data:,">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; width: 1920px; height: 1080px; background: #050c14; color: #f8fbfa; }
+  #picture-region { position: relative; height: 904px; overflow: hidden; }
+  #picture { position: absolute; inset: 0; width: 1920px; height: 1080px; }
+  #overlay { position: absolute; inset: 0; }
+  #label { position: absolute; top: 42px; left: 64px; padding: 10px 18px; background: #050c14e8; font-size: 25px; }
+  #rail { height: 176px; padding: 22px 80px; display: flex; align-items: center; border-top: 1px solid #46515e; font-size: 36px; line-height: 1.35; }
+  #caption { min-width: 0; flex: 1 1 auto; white-space: pre-line; overflow-wrap: anywhere; }
+</style>
+<div id="picture-region"><img id="picture" alt=""><svg id="overlay" width="1920" height="904"></svg><div id="label"></div></div>
+<div id="rail"><div id="caption"></div></div>
+<script type="module">
+  import { prepareOverlay } from './showreel_overlay.mjs';
+  window.READY = false;
+  const request = await fetch('./timing.json');
+  if (!request.ok) throw new Error('Programme timing could not be read');
+  const timing = await request.json();
+  const picture = document.querySelector('#picture');
+  const label = document.querySelector('#label');
+  const rail = document.querySelector('#rail');
+  const caption = document.querySelector('#caption');
+  const font = new FontFace('EditorialProjectFont', `url(${encodeURI(timing.font)})`);
+  document.fonts.add(await font.load());
+  document.body.style.fontFamily = 'EditorialProjectFont, sans-serif';
+  await document.fonts.ready;
+  const drawOverlay = timing.directing
+    ? await prepareOverlay(document.querySelector('#overlay'), timing.directing)
+    : undefined;
+
+  const railStyle = getComputedStyle(rail);
+  const maxHeight = rail.clientHeight - parseFloat(railStyle.paddingTop) - parseFloat(railStyle.paddingBottom);
+  const maxWidth = rail.clientWidth - parseFloat(railStyle.paddingLeft) - parseFloat(railStyle.paddingRight);
+  for (const [index, cue] of timing.cues.entries()) {
+    caption.textContent = cue.text;
+    if (caption.scrollHeight > maxHeight + 1 || caption.scrollWidth > maxWidth + 1) {
+      throw new Error(`Caption ${index + 1} does not fit the fixed rail`);
+    }
+  }
+
+  window.DUR = timing.frames / timing.fps;
+  window.RENDER_CONTEXT = true;
+  window.render = async (seconds, context) => {
+    const frame = Math.round((context?.frameTime ?? seconds) * timing.fps);
+    const shot = timing.narrative_shots.find((item) => frame >= item.start_frame && frame < item.end_frame);
+    const source = shot?.frames[frame - shot.start_frame];
+    if (!source) throw new Error(`Missing sealed master at frame ${frame}`);
+    picture.src = encodeURI(source);
+    try {
+      await picture.decode();
+    } catch (error) {
+      throw new Error(`Could not decode sealed master ${frame}: ${source}`, { cause: error });
+    }
+    drawOverlay?.(frame);
+    label.textContent = shot.label;
+    const cue = timing.cues.find((item) => frame >= item.start_frame && frame < item.end_frame);
+    caption.textContent = cue?.text ?? '';
+  };
+  await window.render(0);
+  window.READY = true;
+</script>
+</html>

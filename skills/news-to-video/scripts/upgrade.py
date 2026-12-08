@@ -139,7 +139,7 @@ def check_scope(side, relative, *, remove=False):
     if side == "public" and re.fullmatch(r"docs/progress/\d{4}-\d\d-\d\d-[a-z0-9-]+\.md", relative):
         return
     script_or_reference = re.fullmatch(
-        r"skills/news-to-video/(?:scripts/[\w.-]+\.(?:py|mjs)"
+        r"skills/news-to-video/(?:scripts/[\w.-]+\.(?:py|mjs|html)"
         r"|references/[\w.-]+\.md|evals/[\w.-]+\.(?:json|md)"
         r"|assets/remotion-editorial/[\w.-]+\.(?:tsx?|json)"
         r"|assets/baseline-history/[0-9a-f]{64}\.json"

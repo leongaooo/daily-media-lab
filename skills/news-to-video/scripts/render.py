@@ -24,6 +24,7 @@ import soundfile as sf
 from music_bed import DEFAULT_MUSIC, mix_audio, validate_music, write_attribution
 from voice_backend import DEFAULT_SPEED, VOICE_ID, make_voice, validate_voice
 import remotion_visual
+import showreel_visual
 from visual_contract import GRAMMARS, require_valid
 from director_contract import assess as assess_director, narration_identity
 
@@ -256,8 +257,11 @@ def validate(project):
     director = assess_director(project)
     if director["errors"]:
         raise ValueError("Director contract: " + "; ".join(director["errors"]))
-    if project.get("visual_engine", ENGINE) != ENGINE:
-        raise ValueError("Only remotion_editorial is supported")
+    declared_engine = project.get("visual_engine", ENGINE)
+    if declared_engine not in (ENGINE, showreel_visual.ENGINE):
+        raise ValueError("Unsupported project composition engine")
+    if declared_engine == showreel_visual.ENGINE and not narrative:
+        raise ValueError("motion-showreel requires a sealed narrative_v1 master")
     editorial = project.get("editorial", {})
     dimensions = tuple(
         editorial.get(key, default) for key, default in DIMENSIONS.items()
@@ -337,7 +341,7 @@ def production_plan(project, cues, payload, output):
     lines = [
         f"# {project['title']} · 制作计划",
         "",
-        f"画面引擎：{ENGINE}；1920×1080 / 24fps。",
+        f"画面引擎：{project['visual_engine']}；1920×1080 / 24fps。",
         "",
         "字幕轨：y904—1080；素材、文字与运动均保留在轨道上方。",
         "",
@@ -428,9 +432,11 @@ def prepare_narration(project, runtime, cache, base, output, fps):
 def run(
     args, *, reclaim_narrative_stage=False, production_context=None, visual_review=None
 ):
-    """Render one project as one continuous program using the sole visual engine."""
-    if args.visual_engine != ENGINE:
-        raise ValueError("Only remotion_editorial is supported")
+    """Render one continuous programme with the engine selected at the entry."""
+    engine = args.visual_engine
+    showreel = engine == showreel_visual.ENGINE
+    if engine not in (ENGINE, showreel_visual.ENGINE):
+        raise ValueError("Unsupported composition engine")
     project_path = Path(args.project).resolve()
     project = remotion_visual.normalize_editorial(
         json.loads(project_path.read_text(encoding="utf-8-sig"))
@@ -490,9 +496,14 @@ def run(
         )
     )
     runtime = json.loads(runtime_path.read_text(encoding="utf-8-sig"))
-    install, cli, probe, width, height, fps = remotion_visual.preflight(
-        project, base, runtime
-    )
+    if showreel:
+        install, cli, probe, width, height, fps = showreel_visual.preflight(
+            project, runtime
+        )
+    else:
+        install, cli, probe, width, height, fps = remotion_visual.preflight(
+            project, base, runtime
+        )
     project["editorial"] = {
         **DIMENSIONS,
         "captions": "bottom_rail",
@@ -501,7 +512,7 @@ def run(
     # Keep the production project's verified cue identity and suppress display only.
     if picture_only:
         project["editorial"]["captions"] = "off"
-    project.update(visual_engine=ENGINE, width=width, height=height, fps=fps)
+    project.update(visual_engine=engine, width=width, height=height, fps=fps)
     if not external_mode(project):
         project["voice"] = {
             "id": project.get("voice", {}).get("id", VOICE_ID),
@@ -586,7 +597,8 @@ def run(
         ),
         encoding="utf-8",
     )
-    folder = output / "remotion"
+    folder = output / ("motion-showreel" if showreel else "remotion")
+    backend = showreel_visual if showreel else remotion_visual
     sealed_masters = None
     if project.get("narrative_version") == 1:
         manifest_path = (base / project["narrative_manifest"]).resolve()
@@ -598,7 +610,7 @@ def run(
                 for shot in manifest["shots"]
             },
         }
-    payload = remotion_visual.stage(project, cues, duration, base, folder, font)
+    payload = backend.stage(project, cues, duration, base, folder, font)
     save_json(
         output / "motion-report.json",
         {
@@ -629,7 +641,7 @@ def run(
                 ),
             },
             "narrative_shots": payload.get("narrative_shots", []),
-            "engine": ENGINE,
+            "engine": engine,
             "status": "staged-awaiting-render",
             "review_status": "requires-continuous-review",
             "scenes": [
@@ -655,7 +667,9 @@ def run(
     motion_path = output / "motion-report.json"
     motion = read_narrative(motion_path)
     consumer_module = motion["consumer"]["module"]
-    consumer_path = folder / "src" / f"{consumer_module}.tsx"
+    consumer_path = (
+        folder / "index.html" if showreel else folder / "src" / f"{consumer_module}.tsx"
+    )
     if not consumer_path.is_file() and consumer_module == "narrative":
         consumer_path = folder / "src" / "Composition.tsx"
     if not consumer_path.is_file():
@@ -663,7 +677,12 @@ def run(
     motion["consumer"]["artifact"] = file_identity(consumer_path)
     save_json(motion_path, motion)
     production_plan(project, cues, payload, output)
-    silent = cache / f"{remotion_visual.render_key(folder, payload)}.mp4"
+    picture_key = (
+        backend.render_key(folder, payload, cli)
+        if showreel
+        else backend.render_key(folder, payload)
+    )
+    silent = cache / f"{picture_key}.mp4"
     frames = round(duration * fps)
     reused = silent.is_file()
     if reused:
@@ -676,7 +695,7 @@ def run(
     if not reused:
         temporary_picture = silent.with_suffix(".partial.mp4")
         try:
-            remotion_visual.render(
+            backend.render(
                 install, cli, folder, temporary_picture, payload, output / "render.log"
             )
             remotion_visual.verify(temporary_picture, probe, width, height, fps, frames)
@@ -699,7 +718,7 @@ def run(
         sheet.paste(picture, ((index % 3) * 270, (index // 3) * 152))
     sheet.save(output / "storyboard.jpg")
     result = output / "video.mp4"
-    # Both cuts share the Remotion picture and retain the frozen cue duration.
+    # Both cuts share the selected picture stream and retain the frozen cue duration.
     mux = [ffmpeg, "-y", "-v", "error", "-i", str(silent)]
     if not picture_only:
         mux.extend(["-i", str(output / "mix.wav")])
@@ -744,7 +763,7 @@ def run(
             left["end"] == right["start"] for left, right in zip(cues, cues[1:])
         ),
         picture_stream_reused=reused,
-        visual_engine=ENGINE,
+        visual_engine=engine,
         full_decode_passed=True,
         audio=metrics,
         warnings=[],
@@ -761,7 +780,7 @@ def run(
             if external_mode(project)
             else "Measured synthesized semantic clips; not ASR word-level forced alignment"
         ),
-        remotion_editorial={
+        layout={
             "version": f"remotion-editorial-v{project.get('visual_contract_version', 1)}",
             "composition": "Editorial",
             "picture_frame_count": frames,
@@ -772,6 +791,11 @@ def run(
             },
         },
     )
+    report[engine] = report.pop("layout")
+    if showreel:
+        report[engine].update(
+            version="motion-showreel-sealed-v1", composition="render(t)"
+        )
     if production_context is not None:
         report["production_baseline"] = production_context
     else:
@@ -845,7 +869,9 @@ def argument_parser():
     )
     parser.add_argument("--image-connection")
     parser.add_argument("--image-credentials")
-    parser.add_argument("--visual-engine", choices=(ENGINE,), default=ENGINE)
+    parser.add_argument(
+        "--visual-engine", choices=(ENGINE, showreel_visual.ENGINE), default=ENGINE
+    )
     return parser
 
 

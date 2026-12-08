@@ -19,6 +19,7 @@ from episode import (
 ASSETS = Path(__file__).resolve().parents[1] / "assets"
 BASELINE_NAME = "production-baseline.json"
 ACTIVE_NAME = "active-production-baseline.json"
+CANDIDATE_NAME = "production-baseline.showreel-candidate.json"
 SHA256 = re.compile(r"[0-9a-f]{64}")
 
 
@@ -48,8 +49,11 @@ def resolve_baseline(explicit=None, checksum=None):
         if active.get("schema_version") != 1:
             raise ValueError("Invalid active production baseline pointer")
         checksum = active.get("sha256")
-    elif explicit.resolve() != expected_path:
-        raise ValueError("Candidate must be the baseline bundled with this entry")
+    else:
+        allowed = {expected_path, (ASSETS / CANDIDATE_NAME).resolve()}
+        expected_path = explicit.resolve()
+        if expected_path not in allowed:
+            raise ValueError("Candidate must be a baseline bundled with this entry")
 
     if not isinstance(checksum, str) or not SHA256.fullmatch(checksum):
         raise ValueError("A SHA-256 pin is required for the production baseline")
@@ -76,6 +80,11 @@ def resolve_baseline(explicit=None, checksum=None):
         raise ValueError("Production caption limits must be positive")
     if baseline["visual"] != {"consumer": "narrative_v1", "require_claim_links": True}:
         raise ValueError("Unsupported production visual consumer")
+    if baseline.get("composition_engine", "remotion_editorial") not in (
+        "remotion_editorial",
+        "motion_showreel",
+    ):
+        raise ValueError("Unsupported production composition engine")
     voice = baseline["voice"]
     if (voice["id"], voice["backend"]) != ("b-male-v1", "qwen-b-icl-v1"):
         raise ValueError("Production only supports the B narration profile")
@@ -194,7 +203,12 @@ def same_visual_baseline(preview, baseline):
     # The new packaging occurs after the reviewed body. Other policy changes
     # still require a preview under the selected baseline.
     old = read_json(baseline_snapshot(preview["baseline"]))
-    packaging_keys = {"version", "idc_bookends", "idc_bookend_visuals"}
+    packaging_keys = {
+        "version",
+        "idc_bookends",
+        "idc_bookend_visuals",
+        "composition_engine",
+    }
     return {key: value for key, value in old.items() if key not in packaging_keys} == {
         key: value
         for key, value in baseline.document.items()

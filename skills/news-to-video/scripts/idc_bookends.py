@@ -273,7 +273,8 @@ def compose(bookends, body, output, validation):
         music = np.frombuffer(score_pcm, dtype="<f4").reshape(-1, 2)
     else:
         music, _ = sf.read(bookends.music["path"], dtype="float32", always_2d=True)
-    body_frames = validation["remotion_editorial"]["picture_frame_count"]
+    engine = validation.get("visual_engine", "remotion_editorial")
+    body_frames = validation[engine]["picture_frame_count"]
     body_audio = decoded_audio(body / "mix.wav")
     body_samples = body_frames * FRAME_SAMPLES
     # The last picture frame may extend beyond the original audio by one frame.

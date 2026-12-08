@@ -20,6 +20,14 @@ IDC 日更在步骤 1 标明片头进入正文、正文进入尾幕的视觉锚�
 
 `render.py` 是合成后端。正式新作和复验从 `production.py` 进入。带声技术预演可显式调用 `render.py --backend-only`，其编码回执标明预演或复现用途。`render.py --picture-only` 是从已冻结原声和封存母版派生的内部画面对照。合成回执核验画幅、音频、字幕及解码。画面中的事实、切换节奏、读音和跨设备听感通过实际看片和试听判定。候选启用与公开同步走 `scripts/upgrade.py`，所需验收绑定已交付媒体的内容身份。
 
+## motion-showreel 隔离候选
+
+`production.py probe` 报告当前 `composition_engine`。生效基线以自身内容决定默认后端。`production.py revalidate --baseline assets/production-baseline.showreel-candidate.json --baseline-sha256 SHA` 在独立输出目录验证备选后端。已有节目、冻结声、证据、封存母版及栏目资产继续按原身份检查。
+
+候选使用 [garden-skills 的 motion-showreel](https://github.com/ConardLi/garden-skills/tree/f2d7adeaf53dcce3d0eb19cbffe8c04f4c636c2a/skills/motion-showreel)。检出该提交后，在 `skills/motion-showreel/scripts` 用 `npm ci --ignore-scripts` 安装锁定依赖。调用时使用已安装的 Chrome，以及放在同一目录的 `ffmpeg` 和 `ffprobe`。在本机运行配置填写绝对路径 `motion_showreel_renderer`（上游 `scripts/render.mjs`）、`motion_showreel_dependencies`（上游 `scripts` 目录）、`motion_showreel_browser`、`motion_showreel_ffmpeg`、`ffprobe` 和已有 `font`。正式环境按相应节目准备授权声音和栏目资产。临时预演可用 `render.py --backend-only --visual-engine motion_showreel`。
+
+候选消费 `narrative_v1` 封存帧与已编译投影。旧组件工程沿用版本锁定的 Remotion 复现入口，迁移到新后端的画面先封存为母版。切换依照下文的升级执行顺序。两种入口的验收与回执分别记载实际后端。
+
 ## IDC 正式交付的栏目包装
 
 当已选基线启用 IDC 栏目包装时，含 IDC 证据包的正式新作和复验都通过同一个入口合成独立片头、正文和尾幕。放行后在带声预演中以 1× 看过两处交接，并以同样方法检查编码片。正文按原速沿用冻结口播和封存画面。SRT 与正文字幕整体对齐到片头后的实际起点。 正文从第 216 帧开始。2026-12-02 前的历史节目正式复验沿用原期首尾时长。
