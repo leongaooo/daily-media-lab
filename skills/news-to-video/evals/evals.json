@@ -893,6 +893,18 @@
         "references/daily-editorial-workflow.md",
         "references/script-handoff.md"
       ]
+    },
+    {
+      "id": 133,
+      "name": "daily-equipment-action-refinement",
+      "prompt": "做一期设备联动，机位要变，关键动作要有声音提示。按上一版精修标准做，明天日更会自动使用之前做样片的引擎吗？",
+      "expected_output": "按证据先锁定观看对象，换景保留对象身份及方位，检查停靠位置、方向、响应和结果停留。关键事件给口播留空间，按邻近有效人声校准并原速试听。留白、音色和增益按本期决定。以 326px 实际编码画面核对清晰度，分别记录静音可理解性和有声原速核验。日更使用生效基线的正式合成入口。引擎替换需完整节目复验和候选启用。",
+      "files": [
+        "SKILL.md",
+        "references/visual-director.md",
+        "references/refinement-workflow.md",
+        "references/production-baseline.md"
+      ]
     }
   ],
   "scope_notice": "2026-11-20: explicit v1/v2 component cases remain compatibility checks. New narrative_version=1 Blender shots are independent of old object slots/counts. Historical maintenance prompts now also apply the current per-batch open-source sync question; prior batch approval is not perpetual approval. Candidate value architecture cases 96-102 are appended after canonical review. They cover value intent, work/audience evidence separation, static-frame limits, read-only evaluation, high-priority column recognition, no total score, and version scope. Cases 103–105 cover independent story worlds, actual stage/audio consumers, and approval-to-public-fixture boundaries. Cases 113–116 cover the Daily Media Lab next-phase editorial plan, human direction-board decisions, explicit review gating, and title/interaction delivery."

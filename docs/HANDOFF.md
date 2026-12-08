@@ -1,5 +1,7 @@
 # 当前交接
 
+设备动作精修标准已接入日更。合成引擎迁移沿用独立候选、完整节目复验和启用流程。 [本批记录](progress/2026-12-08-equipment-motion-craft.md)
+
 更新：2026-11-21（Asia/Shanghai）。先读AGENTS和ROADMAP；任务状态仅在ROADMAP维护。
 
 ## 当前焦点

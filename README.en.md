@@ -16,6 +16,10 @@ If you want to make regular content for your project, team, or community, you ar
 
 ## See the work
 
+### Equipment motion refinement · 2026-12-08
+
+Establish the equipment first, then show what moves, where the action leads, and what changes. Time critical sound cues against the narration and check the encoded result at phone width and normal speed. [Production guidance and verification scope](docs/progress/2026-12-08-equipment-motion-craft.md)
+
 ### Public scope maintenance · 2026-12-09
 
 The public IDC daily entry continues to deliver landscape MP4s, captions, and handoff-ready production material. A portrait-cover extension that existed only in the maintainer's local workflow was retired before public export, so it is absent from the public skill and artifacts. General image inputs, landscape cropping, and the programme opening and closing remain available. [Scope record](docs/progress/2026-12-09-idc-cover-retirement.md)

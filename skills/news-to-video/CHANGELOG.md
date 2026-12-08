@@ -1,5 +1,10 @@
 ## 2026-12-09 · IDC daily portrait-cover scope retired
 
+## 2026-12-08 · 设备动作精修标准
+
+- 日更设备与工程状态镜头按对象连续性、可见状态变化、供电或流向以及结果停留安排精修。声音提示为口播留空间，按相邻有效人声校准并原速试听。编码后检查 326px 画面和带声原速播放。
+- 用例 133 覆盖制作指导与合成后端启用的边界。正式合成后端按生效基线选择。
+
 The local IDC daily portrait-cover extension was retired before public export. The public episode verifier checks the recorded image and receipt identities in historical episode files. The supported delivery kinds are text, script, and video.
 
 ## 2026-12-01 · EXP-14 日更编辑接入

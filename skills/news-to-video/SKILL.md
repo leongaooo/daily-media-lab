@@ -41,6 +41,8 @@ description: 将资讯、产品资料、研究稿或已有确认稿制作成中�
 开工先查[原创插画素材索引](assets/illustration-kit/asset-manifest.json)，再按当期主题核对对象的轮廓、端口和移动路线。二维足以讲清设备、方向或状态时用 SVG 或 React/SVG，以整数帧驱动变化。需要空间、材质或摄影表达时使用 Blender。代表段带声及静音抽查 326px 宽下的对象、状态和标注。详见 [SVG 制作标准](references/svg-standard.md)。
 
 
+有设备、路径或工程状态变化的日更镜头，按[设备动作精修](references/visual-director.md#设备动作精修)核对连续对象、结果停留及声音事件。
+
 ## 制作执行
 
 打开[配乐调音台](references/audio-production.md#配乐调音台)时直接使用已有的资产层试听页。配置固定入口后，正式 IDC 新作完成对应混音便同步试听音频和已确认的音量。
