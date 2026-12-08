@@ -16,6 +16,10 @@
 
 ## 先看成果
 
+### motion-showreel 日更合成 · 2026-12-08
+
+生效基线 `2026.12.08-1` 通过 motion-showreel 合成封存镜头、投影和字幕。已用 IDC 整期复验，并用公开静音样例核对 Blender 母版和字幕。[启用记录](docs/progress/2026-12-08-motion-showreel-candidate.md)
+
 ### 设备动作精修 · 2026-12-08
 
 先让观众认出设备，随后看清对象怎样变化、动作向哪里推进、结果落在哪里。关键声音与口播共用实际时间轴，编码后检查小屏和原速播放。[制作标准与验证范围](docs/progress/2026-12-08-equipment-motion-craft.md)

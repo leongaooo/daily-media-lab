@@ -905,6 +905,18 @@
         "references/refinement-workflow.md",
         "references/production-baseline.md"
       ]
+    },
+    {
+      "id": 134,
+      "name": "daily-motion-showreel-default-and-historical-remotion",
+      "prompt": "今天制作一期常规日更，另外复现一份旧的 Remotion 组件工程。两份都使用已有冻结口播。",
+      "expected_output": "日更用 production.py 从生效基线选择 motion_showreel 合成封存画面、投影和字幕。历史工程显式选择 remotion_editorial 并另存。冻声、cue、栏目包装和回执分别按适用身份核验。",
+      "files": [
+        "SKILL.md",
+        "references/production-baseline.md",
+        "references/local-runtime.md",
+        "scripts/production.py"
+      ]
     }
   ],
   "scope_notice": "2026-11-20: explicit v1/v2 component cases remain compatibility checks. New narrative_version=1 Blender shots are independent of old object slots/counts. Historical maintenance prompts now also apply the current per-batch open-source sync question; prior batch approval is not perpetual approval. Candidate value architecture cases 96-102 are appended after canonical review. They cover value intent, work/audience evidence separation, static-frame limits, read-only evaluation, high-priority column recognition, no total score, and version scope. Cases 103–105 cover independent story worlds, actual stage/audio consumers, and approval-to-public-fixture boundaries. Cases 113–116 cover the Daily Media Lab next-phase editorial plan, human direction-board decisions, explicit review gating, and title/interaction delivery."

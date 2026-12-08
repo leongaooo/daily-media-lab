@@ -18,7 +18,7 @@
 
 ### 渲染和运行时
 
-See [installation](../../../docs/GETTING_STARTED.md) for the explicit public voice and render-only routes. Existing final vocal mode needs Python with the declared requirements, Node/Remotion, a readable Chinese font and FFprobe. It does not need Qwen, model weights, a voice profile or private reference. Supply --runtime with a local JSON containing python, font, remotion_install and ffprobe; keep this file outside Git. NEWS_TO_VIDEO_BROWSER can point to an installed supported Chromium browser.
+See [installation](../../../docs/GETTING_STARTED.md) for the explicit public voice and render-only routes. Daily composition selects motion-showreel from the [active baseline](production-baseline.md#motion-showreel-日更合成). Set the browser, renderer, dependencies, FFmpeg, FFprobe and readable Chinese font in a local runtime JSON. Frozen narration can be composed independently of Qwen. Historical Remotion projects use the original runtime and explicit reproduction command.
 
 Blender 4.4.3 was tested locally with EEVEE on an RTX 3060 Ti. Use scripts/blender_render.py shots.json --blender <installed executable>; the executable path is configured by the caller. GPU and fresh installation on another machine remain unverified. Source, engine and worker identities must match; do not silently switch renderer.
 

@@ -16,6 +16,10 @@ If you want to make regular content for your project, team, or community, you ar
 
 ## See the work
 
+### Daily composition with motion-showreel · 2026-12-08
+
+Active baseline `2026.12.08-1` composites sealed shots, projected overlays, and captions with motion-showreel. Verification covered a complete IDC episode and a public silent Blender and caption fixture. [Activation record](docs/progress/2026-12-08-motion-showreel-candidate.md)
+
 ### Equipment motion refinement · 2026-12-08
 
 Establish the equipment first, then show what moves, where the action leads, and what changes. Time critical sound cues against the narration and check the encoded result at phone width and normal speed. [Production guidance and verification scope](docs/progress/2026-12-08-equipment-motion-craft.md)

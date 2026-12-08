@@ -1,6 +1,6 @@
 # 当前交接
 
-日更合成的 motion-showreel 候选已进入正式复验。当前生效基线继续用于日更。[迁移记录](progress/2026-12-08-motion-showreel-candidate.md)
+日更基线 `2026.12.08-1` 已启用 motion-showreel。真实非 IDC 节目的整期复验仍待有效母版。[迁移记录](progress/2026-12-08-motion-showreel-candidate.md)
 
 设备动作精修标准已接入日更。合成引擎迁移沿用独立候选、完整节目复验和启用流程。 [本批记录](progress/2026-12-08-equipment-motion-craft.md)
 
