@@ -662,6 +662,15 @@ def verify_episode(state):
         validate_delivery_review(state, state["stage_receipts"]["reviewed"])
     for receipt in state["delivery_receipts"]:
         verify_identity(receipt["artifact"])
+        # Historical cover deliveries retain their sidecar identity for audit.
+        # Verify the saved files without requiring the retired template assets.
+        if receipt.get("kind") == "cover":
+            sidecar = receipt.get("cover_receipt")
+            if not sidecar:
+                raise ValueError(
+                    "Historical cover delivery requires its saved receipt identity"
+                )
+            verify_identity(sidecar)
     return state
 
 
@@ -1038,6 +1047,8 @@ def commit_adoption(
         )
         if not delivery:
             raise ValueError("No actual delivery receipt; candidates cannot be adopted")
+        if delivery["kind"] not in DELIVERY_KINDS:
+            raise ValueError("Historical delivery kind is read-only")
         packages = [item for item in state["packages"] if item["domain"] == domain]
         if not packages:
             raise ValueError("Episode has no evidence package for this domain")

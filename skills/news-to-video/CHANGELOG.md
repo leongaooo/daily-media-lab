@@ -93,3 +93,6 @@ User adopted the audition. Enable fixed afftdn nr8/nf-35/tn0/gs6 after tempo, wi
 - 付费新图上限改为10；同一生成目录持久记录尝试次数，缓存不计，失败/未确认计入；其他本地制作能力不设成本配额。
 - 同目录重做画面时检查口播/声音/时长身份；保留固定声音、既有配音缓存与字幕主时间轴。
 - 不宣称新增任意外部音频导入、自动资产数据库、所有动效预设或图片连续性自动识别；生产质量仍需真实出图/渲染验收。
+## 2026-12-09 · IDC daily portrait-cover scope retired
+
+The private IDC daily portrait-cover extension was retired before public export. The public skill remains focused on landscape MP4 production, captions, editable sources, and evidence-bound delivery. General image inputs, landscape image cropping, and IDC opening and closing sequences remain part of the public workflow.

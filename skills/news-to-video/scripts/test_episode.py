@@ -200,6 +200,49 @@ class EpisodeTests(unittest.TestCase):
         )
         return path
 
+    def test_historical_cover_delivery_is_read_only(self):
+        artifact = self.root / "cover.png"
+        artifact.write_bytes(b"Historical image fixture")
+        sidecar = self.root / "cover-receipt.json"
+        episode.atomic_json(sidecar, {"kind": "daily_idc_cover"})
+        self.state["delivery_receipts"].append(
+            {
+                "delivery_id": "historical-cover",
+                "kind": "cover",
+                "artifact": episode.file_identity(artifact),
+                "cover_receipt": episode.file_identity(sidecar),
+                "delivered_at": "2026-12-07T12:00:00+08:00",
+            }
+        )
+        episode.atomic_json(self.path, self.state)
+        self.assertEqual(
+            episode.verify_episode(episode.read_json(self.path)), self.state
+        )
+        saved_state = self.path.read_bytes()
+        with self.assertRaisesRegex(ValueError, "Delivery needs kind"):
+            episode.record_delivery(
+                self.path,
+                self.state["revision"],
+                "cover",
+                artifact,
+                "fixture",
+                "2026-12-09T12:00:00+08:00",
+                "Attempt to create a new cover delivery",
+            )
+        ledger = self.ledger()
+        saved_ledger = ledger.read_bytes()
+        with self.assertRaisesRegex(
+            ValueError, "Historical delivery kind is read-only"
+        ):
+            episode.commit_adoption(
+                self.path, self.state["revision"], "idc", ledger, "historical-cover"
+            )
+        self.assertEqual(self.path.read_bytes(), saved_state)
+        self.assertEqual(ledger.read_bytes(), saved_ledger)
+        sidecar.write_bytes(b"Changed sidecar")
+        with self.assertRaisesRegex(ValueError, "Artifact identity changed"):
+            episode.verify_episode(self.state)
+
     def test_missing_evidence_and_duplicated_ids_rejected(self):
         invalid = deepcopy(package())
         invalid["news"][0]["claims"][0]["evidence_ids"] = ["missing"]

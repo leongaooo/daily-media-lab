@@ -16,6 +16,10 @@ If you want to make regular content for your project, team, or community, you ar
 
 ## See the work
 
+### Public scope maintenance · 2026-12-09
+
+The public IDC daily entry continues to deliver landscape MP4s, captions, and handoff-ready production material. A portrait-cover extension that existed only in the maintainer's local workflow was retired before public export, so it is absent from the public skill and artifacts. General image inputs, landscape cropping, and the programme opening and closing remain available. [Scope record](docs/progress/2026-12-09-idc-cover-retirement.md)
+
 ### Daily editorial planning and first review · 2026-12-01
 
 Start from a concrete, sourced situation and explain how the action led to the outcome. The production team reviews and revises the draft first, then raises only the decisions that still need the user's judgment. [Trial acceptance and workflow](docs/progress/2026-12-01-exp14-daily-editorial.md)
