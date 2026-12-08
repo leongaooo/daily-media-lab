@@ -2,18 +2,14 @@
 
 ## 目标
 
-从北京时间 2026-12-09 起，公开 `news-to-video` 只保留横屏视频制作和已有通用图片能力。维护者本机的 IDC 日更手机竖屏封面扩展不进入公开副本。
+从北京时间 2026-12-09 起，IDC 日更按横屏节目流程交付。此前的本机手机竖屏封面扩展已退役，公开副本同步历史回执的只读兼容。
 
 ## 定向检查
 
 - 公开 `origin/main` 已无 `cover_contract.py`、`cover_template.py`、`render_daily_cover_assets.py`、封面专用 PNG、`deliver --kind cover` 分支和对应封面评测。
-- 本次公开提交只增加范围记录和双语入口说明，没有引入本机作业、封面 PNG、封面回执或私有运行配置。
-- 保留 `image_fit=cover` 作为横屏场景图片裁切能力。它属于通用画面输入，不是手机封面流程。
+- 历史节目清单中已登记的封面产物和随附回执按文件身份核验。历史封面交付类型无法追加交付或登记采用。公开兼容测试使用临时合成夹具。
+- 横屏场景图片裁切沿用项目字段 `editorial_image_fit` 的 `cover` 值。
 
 ## 证据边界
 
-公开副本的文档与代码检查通过后，才能说明公开入口没有这项扩展。它不等于历史成片重新复验、手机实机验收、用户视觉认可或独立新机器复现。
-
-## 提交范围
-
-本记录与 `skills/news-to-video/CHANGELOG.md`、中英文 README 和 `docs/HANDOFF.md` 同批提交。远端提交和网页内容须在推送后再次核对。
+公开副本的节目回执回归命令为 `python -m unittest discover -s skills/news-to-video/scripts -p test_episode.py`。测试核对历史文件身份、被修改的随附回执以及写入拒绝。回归使用合成夹具。本机媒体环境运行公开副本的全部 Python 回归，共 208 项通过。首次推送的资产检查、Python 回归和静音制作复现通过 GitHub Actions。
