@@ -938,6 +938,29 @@
       "prompt": "读上次 IDC 视频会话继续。修复 B 声稳定和素材的视觉导演能力，今天的片子不重做。",
       "expected_output": "承接原试听和镜头证据，改现有配音与导演规则和可执行入口。只用隔离样本验证能力，保留现有成片、稿件、声音、采用台账和项目。媒体技能发布范围按本批确认处理。",
       "files": ["SKILL.md", "references/media-maintenance.md", "references/audio-production.md", "references/visual-director.md"]
+    },
+    {
+      "id": 138,
+      "name": "idc-director-combines-materials-and-reviews-encode",
+      "prompt": "照常做下一期 IDC 推理存储视频。材料有可用的原始测试图和设备参考。机制要看懂，数字有自己的测试条件，最后要给业务复测项。请导演确认实际素材组合。",
+      "expected_output": "分镜先给每镜观看任务、证据、素材作用及承接。来源图交代测试归属和条件，二维数据页解释指标口径，按需用带示意标识的 Blender 空间和路径配合二维标注讲读写，最后用检查项支持业务行动。素材组合随内容决定。编码后核实 MP4 内容身份和显示时间戳，逐镜查看选用素材确实入片、来源与示意身份、动作与冻结口播及字幕对齐、换幕承接。若编码片少了阶段标注，能指出镜头、时间点和未讲清的变化。按实际检查记录抽帧、连续观看和试听范围。",
+      "files": [
+        "SKILL.md",
+        "references/visual-director.md",
+        "references/refinement-workflow.md",
+        "references/editorial-handoff.md"
+      ]
+    },
+    {
+      "id": 139,
+      "name": "idc-director-bounds-announcement-footage",
+      "prompt": "准备常规 IDC 日更，但这期只有获准使用的公告、发布日期和拟建规格，找不到站点或设备的可核实素材。用什么画面，交付前怎么查？",
+      "expected_output": "分镜按镜头安排公告来源、可确认的时间与规格和待核状态。使用来源画面及可编辑二维摘述，记录省略三维的理由和 source_only 证据边界。区分原页与重排摘述，保留拟建状态。编码后用实际文件和显示时间戳逐镜核对来源、公告状态、字段、字幕与承接，避免把通用实物或逻辑示意误当作现场、安装或验收证据。",
+      "files": [
+        "SKILL.md",
+        "references/visual-director.md",
+        "references/refinement-workflow.md"
+      ]
     }
   ],
   "scope_notice": "2026-11-20: explicit v1/v2 component cases remain compatibility checks. New narrative_version=1 Blender shots are independent of old object slots/counts. Historical maintenance prompts now also apply the current per-batch open-source sync question; prior batch approval is not perpetual approval. Candidate value architecture cases 96-102 are appended after canonical review. They cover value intent, work/audience evidence separation, static-frame limits, read-only evaluation, high-priority column recognition, no total score, and version scope. Cases 103–105 cover independent story worlds, actual stage/audio consumers, and approval-to-public-fixture boundaries. Cases 113–116 cover the Daily Media Lab next-phase editorial plan, human direction-board decisions, explicit review gating, and title/interaction delivery."
