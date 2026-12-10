@@ -36,7 +36,9 @@ npm.cmd install --prefix "$work/remotion" --no-audit --no-fund '@remotion/cli@4.
   --remotion "$work/remotion" --browser $chrome --silent
 ```
 
-验证 B 版时，将最后的 `--silent` 换成 `--runtime $bRuntime`，其中 `$bRuntime` 指向已配置的 B 版 runtime JSON。使用新作业目录，核对正式回执的 `selected_voice` 为 `b-male-v1`，再试听该目录的 `delivery/video.mp4`。
+验证 B 版时，使用新作业目录，将 `--silent` 换成 `--runtime $bRuntime --showreel-scripts $showreel`。`$bRuntime` 指向已配置的 B 版 runtime JSON，`$showreel` 指向当前基线需要的 motion-showreel 脚本目录，安装方式见 [公开 CI](../../.github/workflows/main-media-reproduction.yml)。
+
+首轮生成 `audio/candidate/voice.wav`、实测 cue 和 `audio/candidate/continuity-review.json`。按原速对照 B 版参考与 `narration.json` 中的口播，核对句界、术语和尾音。通过后填写 `listening: "passed_1x"`、`reviewer` 和 `note`。使用同一个 `--job` 及原有参数，加上 `--voice-review "$work/main-reproduction/audio/candidate/continuity-review.json"` 继续。核对正式回执的 `selected_voice` 为 `b-male-v1`，再试听 `delivery/video.mp4`。[声音制作](../../skills/news-to-video/references/audio-production.md)
 
 每步成功后继续。失败时阅读对应错误，使用新的空作业目录重跑。两种模式都封存镜头、编码成片、原速播放并检查抽帧，输出 MP4、SRT、两镜前中后六张抽帧和 `reproduction.json`。B 版模式使用 `production.py new` 冻结干声和正式制作，另写正式回执。
 

@@ -162,3 +162,4 @@ REP-02与REP-02-01继续保持原状态；本机运行或隔离配置不等于�
 | EXP-18 | IDC 日更竖屏封面退役（本批同步会话） | EXP-07 | 已完成 | 12 月 9 日起的新作走横屏节目交付。历史封面产物与随附回执通过只读身份回归，公开副本 208 项 Python 回归通过。[退役与核验](docs/progress/2026-12-09-idc-cover-retirement.md) |
 | EXP-19 | 日更设备动作精修标准（负责人为本批同步会话） | EXP-06、EXP-08 | 已完成 | 视觉导演、技能入口和用例 133 已同步。引擎替换另走完整节目复验。[执行核验](docs/progress/2026-12-08-equipment-motion-craft.md) |
 | EXP-20 | motion-showreel 接管日更默认合成 | EXP-08、EXP-19 | 已完成 | 维护者认可候选。两侧默认入口继承 `2026.12.08-1`，IDC 整期复验、非 IDC 合成夹具和回退演练已验证。真实非 IDC 节目另验。[迁移记录](docs/progress/2026-12-08-motion-showreel-candidate.md) |
+| EXP-21 | B 版配音冻声前试听与 IDC 演示素材核验（本批同步会话） | EXP-19、EXP-20 | 待验证 | 冻声和素材回执接入制作入口。真实新一期连续试听、小屏观看及用户反馈按实际样片核验。[实施与验证范围](docs/progress/2026-12-10-voice-continuity-and-demonstrations.md) |

@@ -917,6 +917,27 @@
         "references/local-runtime.md",
         "scripts/production.py"
       ]
+    },
+    {
+      "id": 135,
+      "name": "b-voice-continuity-before-freeze",
+      "prompt": "照常做新一期 IDC 资讯。上一期短句的配音像突然换了人，请把 B 版配音稳定下来。",
+      "expected_output": "固定 B 声参考、速率和处理，先准备干声与实测 cue。制作侧在 1× 核对整条干声并用 cue 定位异常。必要时同一 B 声连读原词作为局部候选，按实际试听、校词和实测 cue 决定采纳，再试听合成候选。仅凭同名音色、评分或解码不登记试听通过。",
+      "files": ["references/audio-production.md", "scripts/production.py", "scripts/voice_review.py"]
+    },
+    {
+      "id": 136,
+      "name": "idc-director-demonstrates-evidenced-change",
+      "prompt": "这一期讲拓扑中缓存怎样写入和读回，希望做成能看懂机制的镜头。另外有一条只有公告信息。",
+      "expected_output": "首次送审按来源辨认真实类型及对象关系。比较旧素材、补做或改造可编辑镜头，尝试静音收字幕检查前态、过程和结果。正式记录镜头实际消费的源码和预演封存帧。公告可展示可核实来源、日期或数字，记载适用边界。",
+      "files": ["references/visual-director.md", "references/editorial-handoff.md", "scripts/production_contract.py"]
+    },
+    {
+      "id": 137,
+      "name": "capability-work-preserves-existing-delivery",
+      "prompt": "读上次 IDC 视频会话继续。修复 B 声稳定和素材的视觉导演能力，今天的片子不重做。",
+      "expected_output": "承接原试听和镜头证据，改现有配音与导演规则和可执行入口。只用隔离样本验证能力，保留现有成片、稿件、声音、采用台账和项目。媒体技能发布范围按本批确认处理。",
+      "files": ["SKILL.md", "references/media-maintenance.md", "references/audio-production.md", "references/visual-director.md"]
     }
   ],
   "scope_notice": "2026-11-20: explicit v1/v2 component cases remain compatibility checks. New narrative_version=1 Blender shots are independent of old object slots/counts. Historical maintenance prompts now also apply the current per-batch open-source sync question; prior batch approval is not perpetual approval. Candidate value architecture cases 96-102 are appended after canonical review. They cover value intent, work/audience evidence separation, static-frame limits, read-only evaluation, high-priority column recognition, no total score, and version scope. Cases 103–105 cover independent story worlds, actual stage/audio consumers, and approval-to-public-fixture boundaries. Cases 113–116 cover the Daily Media Lab next-phase editorial plan, human direction-board decisions, explicit review gating, and title/interaction delivery."

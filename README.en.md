@@ -16,6 +16,10 @@ If you want to make regular content for your project, team, or community, you ar
 
 ## See the work
 
+### B-voice continuity and IDC demonstrations · 2026-12-10
+
+New narration starts with a B-voice candidate. Review sentence transitions, terminology, and endings at normal speed, then freeze the reviewed dry audio and caption timings. IDC mechanism shots show the subject, trigger, change, and result, and identify the editable asset used on screen. Public verification uses a silent fixture. [Implementation and verification](docs/progress/2026-12-10-voice-continuity-and-demonstrations.md)
+
 ### Daily composition with motion-showreel · 2026-12-08
 
 Active baseline `2026.12.08-1` composites sealed shots, projected overlays, and captions with motion-showreel. Verification covered a complete IDC episode and a public silent Blender and caption fixture. [Activation record](docs/progress/2026-12-08-motion-showreel-candidate.md)

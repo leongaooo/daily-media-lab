@@ -21,6 +21,16 @@
 - 相同文字、参考、模型和采样配置复用干声缓存。旧引擎缓存不参与新键。原生干声为1.0，默认用FFmpeg atempo进行1.15倍保留音高变速；只改语速复用原生缓存，不重新合成，不改变参考或采样设置。变速缓存按原文件哈希、倍率与版本隔离；显式1.0复现原速，接受0.5–2.0有限数值，拒绝布尔值和非数值。字幕按变速后实测长度重建，音乐原速。长稿每批最多8段，在独立进程间释放模型与分配器；每段落盘后即可续用，失败重跑不重做已完成片段。
 - 历史视频、原始参考和回滚备份保留作记录，不能当作新的候选声音。音色学习的本次参考未上传。
 
+## B 声连续性试听与冻结
+
+新配音运行 `production.py new --episode EPISODE --project PROJECT --freeze --runtime RUNTIME`，以返回的 `wave`、`cues` 和 `voice_review` 定位本期干声候选。配音器为每条字幕分别从同一参考生成。短句、术语、数字和句尾仍可能出现音色、语气或音量跳变。
+
+1. 制作侧连续原速听一遍干声，和本机的认可 B 声及锁稿核对。特别检查短句夹在长句中、数字与缩略词、句末和段落进入处。对可疑位置记录 cue 序号、时间和所听差异，保留上一句和下一句作为对照。需要时等电平重听、用声纹相似度排序检查窗口，试听结论以能听到的声道为准。
+2. 要补救某处跳变，先试同一场景中包含相邻句的 B 声连读。运行 `python scripts/voice_review.py PROJECT --runtime RUNTIME --output REVIEW --scene 0 --first 2 --last 4`。详细核对 `continuous.wav` 中的术语、数字、漏字或增字、音色和节奏。确认 `group-review.json` 中的 `review.listening=same_voice`、`review.wording_and_timing=verified`、具体 `review.note`，填入每条字幕实测的 24 kHz `start_sample` 和 `speech_end_sample`。用 `--voice-group-review REVIEW/group-review.json` 重新运行第一步的生成命令。连读波形连续放入主时间线，保留段内停顿。只接受经试听和校词的一段，更新后的整条候选再连续试听。
+3. 在实际听过的候选 `continuity-review.json` 中填写 `listening=passed_1x`、`reviewer` 和 `note`，再运行同一冻结命令并传 `--voice-review CANDIDATE/continuity-review.json`。冻结入口核验锁稿、B 处理身份、干声及 cue 的文件身份，直接冻结已试听的字节。待听或仍有异常时保持候选状态。有可用的声音输出设备或真实听者后完成对应试听记录。
+
+连读候选沿用各幕原句词序，时间点用实际音频标定。字幕时间变更后重新对齐动作和标签。合成后继续原速检查与音乐及镜头的交接。已有合法冻结原声沿用本章开头的 `external_final`。
+
 ## 免费成品音乐
 
 音乐池位于 `assets/music-pool/manifest.json`，当前保留 3 首 Kevin MacLeod 官方曲目：`voice-over-under`、`tech-live`、`inspired`。许可证为 CC BY 4.0；来源、授权页面、原始音频 SHA256 均保留。免费包含商业使用但要求公开署名，不等于无条件使用。

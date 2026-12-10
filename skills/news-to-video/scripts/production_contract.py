@@ -217,7 +217,15 @@ def same_visual_baseline(preview, baseline):
 
 
 def verify_visual_refinement(
-    project, root, editorial, manifest, manifest_base, voice, baseline
+    project,
+    root,
+    editorial,
+    manifest,
+    manifest_base,
+    voice,
+    baseline,
+    *,
+    require_director_review=False,
 ):
     """Bind the IDC visual choices to source files and an encoded voiced preview."""
     plan = project.get("visual_refinement")
@@ -360,16 +368,107 @@ def verify_visual_refinement(
         )
     if "3d" in modes and reason is not None:
         raise ValueError("3D omission reason conflicts with a reviewed 3D shot")
+    director = plan.get("director_review")
+    if director is not None or require_director_review:
+        verify_director_visual(
+            director, preview, preview_shots, preview_base, seen, plan["shots"]
+        )
     return {
         "animatic": file_identity(receipt_path),
         "preview": preview["preview"],
         "visual_path": preview["visual_path"],
         "shots": plan["shots"],
         "three_d_omission_reason": reason,
+        **({"director_review": director} if director is not None else {}),
     }
 
 
-def verify_delivery_inputs(project, project_path, editorial, baseline):
+def verify_director_visual(
+    director, preview, preview_shots, preview_base, reviewed, choices
+):
+    """Bind the director's visible mechanism notes to the actual reviewed master frames."""
+    if not isinstance(director, dict) or director.get("schema_version") != 1:
+        raise ValueError("New IDC visual refinement needs a director_review")
+    evidence_ids = director.get("evidence_ids")
+    if (
+        not isinstance(evidence_ids, list)
+        or not evidence_ids
+        or not all(isinstance(item, str) and item for item in evidence_ids)
+        or not set(evidence_ids) <= set(preview["scope"]["evidence_ids"])
+    ):
+        raise ValueError("Director review needs evidence IDs from the voiced preview")
+    kind = director.get("kind")
+    if kind == "source_only":
+        reason = director.get("reason")
+        if (
+            not isinstance(reason, str)
+            or not reason.strip()
+            or director.get("demonstrations")
+        ):
+            raise ValueError(
+                "Source-only visual needs a reason bounded by the available evidence"
+            )
+        return
+    demonstrations = director.get("demonstrations")
+    if (
+        kind != "mechanism"
+        or not isinstance(demonstrations, list)
+        or not demonstrations
+    ):
+        raise ValueError("The supported mechanism needs a demonstrated visual change")
+    from narrative_media import frame_paths
+
+    used_assets = {(item["shot_id"], item["mode"]): item["asset"] for item in choices}
+    for entry in demonstrations:
+        if not isinstance(entry, dict):
+            raise ValueError("Director demonstrations must be objects")
+        key = (entry["shot_id"], entry["mode"])
+        if key not in reviewed or entry.get("asset") != used_assets[key]:
+            raise ValueError(
+                "A demonstration must use an editable asset reviewed in this shot"
+            )
+        required_text = ("reuse_reason", "subject", "trigger", "change", "result")
+        if any(
+            not isinstance(entry.get(field), str) or not entry[field].strip()
+            for field in required_text
+        ) or entry.get("material_use") not in {"created", "adapted", "reused"}:
+            raise ValueError(
+                "Describe the material choice and the visible subject, trigger, change and result"
+            )
+        shot = preview_shots[key[0]]
+        shot_evidence = shot["facts"]["evidence_ids"]
+        if not set(evidence_ids).intersection(shot_evidence):
+            raise ValueError(
+                "The demonstrated shot must show an evidenced relationship"
+            )
+        paths = frame_paths(shot, preview_base)
+        hashes = read_json(preview_base / shot["receipt"])["frames"]
+        frames = entry.get("frames", [])
+        if not isinstance(frames, list) or len(frames) != 3:
+            raise ValueError("Show the subject before, during, and after the change")
+        previous_frame = shot["start_frame"] - 1
+        pixels = set()
+        for frame in frames:
+            index = frame.get("index")
+            if type(index) is not int or not previous_frame < index < shot["end_frame"]:
+                raise ValueError(
+                    "Demonstration frame indices must be ordered within the rendered shot"
+                )
+            path = paths[index - shot["start_frame"]]
+            sealed_sha256 = hashes[path.relative_to(preview_base).as_posix()]
+            source_frame = frame["sample"]
+            verify_identity(source_frame)
+            if source_frame["sha256"] != sealed_sha256:
+                raise ValueError(
+                    "Demonstration sample differs from the reviewed master frame"
+                )
+            pixels.add(sealed_sha256)
+            previous_frame = index
+        if len(pixels) != 3:
+            raise ValueError("Demonstration must show three distinct sampled states")
+
+
+def verify_delivery_inputs(project, project_path, editorial, baseline, *, new=False):
     """Run the same audio and narrative consumers used by the final composition."""
     from frozen_audio import load_final
     from narrative_media import validate_manifest
@@ -408,6 +507,19 @@ def verify_delivery_inputs(project, project_path, editorial, baseline):
             raise ValueError(
                 f"Final dry audio does not match the generation receipt: {key}"
             )
+    if new and "continuity_review" in frozen_receipt:
+        review = frozen_receipt["continuity_review"]
+        verify_identity(review)
+        checked = read_json(review["path"])
+        if (
+            checked["wave"]["sha256"] != voice["sha256"]
+            or checked["cues"]["sha256"]
+            != file_identity(root / voice["cues"])["sha256"]
+            or checked.get("listening") != "passed_1x"
+        ):
+            raise ValueError(
+                "B continuity listening review differs from the frozen voice or cues"
+            )
     duration, _, _, cues, _, _, audio = load_final(project, root)
     max_seconds = baseline.document["captions"]["max_seconds"]
     for index, cue in enumerate(cues, start=1):
@@ -421,7 +533,15 @@ def verify_delivery_inputs(project, project_path, editorial, baseline):
     fps = baseline.document["frame"]["fps"]
     validate_manifest(manifest, path.parent, round(duration * fps), check_frames=False)
     visual_review = verify_visual_refinement(
-        project, root, editorial, manifest, path.parent, voice, baseline
+        project,
+        root,
+        editorial,
+        manifest,
+        path.parent,
+        voice,
+        baseline,
+        require_director_review=new
+        and any(package["domain"] == "idc" for package in editorial.packages),
     )
     for shot in manifest["shots"]:
         facts = shot["facts"]

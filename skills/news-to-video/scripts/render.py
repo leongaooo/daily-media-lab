@@ -221,14 +221,26 @@ def timeline(items, target, fps):
                 len(gate), start + len(a) + round(0.15 * sr)
             )
         ] = 1
-        cues.append(
-            dict(
-                scene=item["scene"],
-                text=item["text"],
-                start=cursor,
-                speech_end=(start + len(a)) / sr,
+        if "group_cues" in item:
+            # 一次连读作为整段波形放入时间线，字幕节点之间保留自然停顿。
+            for cue in item["group_cues"]:
+                cues.append(
+                    dict(
+                        scene=item["scene"],
+                        text=cue["text"],
+                        start=(start + cue["start_sample"]) / sr,
+                        speech_end=(start + cue["speech_end_sample"]) / sr,
+                    )
+                )
+        else:
+            cues.append(
+                dict(
+                    scene=item["scene"],
+                    text=item["text"],
+                    start=cursor,
+                    speech_end=(start + len(a)) / sr,
+                )
             )
-        )
         cursor += len(a) / sr + gap
     cues[0]["start"] = 0
     for i, cue in enumerate(cues):
@@ -409,7 +421,7 @@ def production_plan(project, cues, payload, output):
     (output / "production-plan.md").write_text("\n".join(lines), encoding="utf-8")
 
 
-def prepare_narration(project, runtime, cache, base, output, fps):
+def prepare_narration(project, runtime, cache, base, output, fps, reviewed_groups=()):
     """唯一人声分流边界；最终音频不触碰合成、处理及分段时间线。"""
     if external_mode(project):
         duration, voice, gate, cues, sample_rate, models, original_voice = load_final(
@@ -419,12 +431,17 @@ def prepare_narration(project, runtime, cache, base, output, fps):
         if original_voice.resolve() != (output / "voice.wav").resolve():
             shutil.copyfile(original_voice, output / "voice.wav")
     else:
-        items, models = make_voice(project, runtime, cache)
+        if reviewed_groups:
+            items, models = make_voice(project, runtime, cache, reviewed_groups)
+        else:
+            items, models = make_voice(project, runtime, cache)
         duration, voice, gate, cues = timeline(items, project.get("duration"), fps)
         sample_rate = items[0]["sr"]
         for cue in cues:
             cue["start_frame"] = frame_at(cue["start"])
             cue["end_frame"] = frame_at(cue["end"])
+            if reviewed_groups and cue["end_frame"] <= cue["start_frame"]:
+                raise ValueError("Measured narration cue has no display frames")
         sf.write(output / "voice.wav", voice, sample_rate, subtype="PCM_16")
     return duration, voice, gate, cues, sample_rate, models
 

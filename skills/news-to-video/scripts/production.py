@@ -3,6 +3,7 @@
 import argparse
 from contextlib import nullcontext
 from datetime import date
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -59,13 +60,22 @@ def locked_script(editorial, project):
     return identity
 
 
-def freeze_narration(project, project_path, baseline, runtime_path):
+def freeze_narration(
+    project,
+    project_path,
+    baseline,
+    runtime_path,
+    *,
+    voice_review=None,
+    reviewed_groups=(),
+):
     """Synthesize dry narration and measure cues for the formal production pass.
 
     Visual review can use estimated timings. Reuse an existing frozen master
     through external_final when preparing the technical preview and final cut.
     """
     from render import prepare_narration
+    from voice_review import pending_review, require_review
     import soundfile
 
     audio = project_path.parent / "audio"
@@ -78,28 +88,107 @@ def freeze_narration(project, project_path, baseline, runtime_path):
         "voice": {"id": voice["id"], "speed": voice["generation_speed"]},
     }
     require_caption_text(narration["scenes"], baseline)
-    cache = audio / "cache"
-    cache.mkdir(parents=True, exist_ok=True)
-    _, _, _, cues, _, processing = prepare_narration(
-        narration, read_json(runtime_path), cache, project_path.parent, audio, 24
-    )
+    # Ignore visual changes while binding the caption text, order, and spoken words.
+    content = {
+        "voice": narration["voice"],
+        "captions": [
+            [
+                [segment["text"], segment.get("spoken", segment["text"])]
+                for segment in scene["segments"]
+            ]
+            for scene in narration["scenes"]
+        ],
+    }
+    content_sha256 = hashlib.sha256(
+        json.dumps(content, ensure_ascii=False, sort_keys=True).encode("utf-8")
+    ).hexdigest()
+    if voice_review is None:
+        group_ids = [file_identity(path) for path in reviewed_groups]
+        locator = hashlib.sha256(
+            json.dumps(group_ids, sort_keys=True).encode("utf-8")
+        ).hexdigest()[:16]
+        candidate = audio / (f"candidate-{locator}" if group_ids else "candidate")
+        cache = audio / "cache"
+        cache.mkdir(parents=True, exist_ok=True)
+        candidate.mkdir(exist_ok=True)
+        candidate_wave = candidate / "voice.wav"
+        candidate_cues = candidate / "cues.json"
+        manifest_path = candidate / "narration.json"
+        review_path = candidate / "continuity-review.json"
+        if manifest_path.exists():
+            manifest = read_json(manifest_path)
+            if manifest["content_sha256"] != content_sha256:
+                raise ValueError(
+                    "Existing B candidate belongs to a different locked script"
+                )
+            verify_identity(manifest["wave"])
+            verify_identity(manifest["cues"])
+        else:
+            _, _, _, cues, _, processing = prepare_narration(
+                narration,
+                read_json(runtime_path),
+                cache,
+                project_path.parent,
+                candidate,
+                24,
+                reviewed_groups,
+            )
+            atomic_json(candidate_cues, cues)
+            atomic_json(review_path, pending_review(candidate_wave, candidate_cues))
+            atomic_json(
+                manifest_path,
+                {
+                    "content_sha256": content_sha256,
+                    "wave": file_identity(candidate_wave),
+                    "cues": file_identity(candidate_cues),
+                    "processing_identity": processing,
+                },
+            )
+        return {
+            "status": "pending_voice_review",
+            "wave": str(candidate_wave),
+            "cues": str(candidate_cues),
+            "voice_review": str(review_path),
+        }
+    if reviewed_groups:
+        raise ValueError("Prepare a new audition before confirming replacement groups")
+    voice_review = Path(voice_review).resolve()
+    candidate = voice_review.parent
+    if candidate.parent != audio.resolve() or not re.fullmatch(
+        r"candidate(?:-[0-9a-f]{16})?", candidate.name
+    ):
+        raise ValueError("Voice review must be in the prepared job candidate directory")
+    manifest = read_json(candidate / "narration.json")
+    if manifest["content_sha256"] != content_sha256:
+        raise ValueError("Voice review belongs to a different locked script")
+    candidate_wave = candidate / "voice.wav"
+    candidate_cues = candidate / "cues.json"
+    for key, path in (("wave", candidate_wave), ("cues", candidate_cues)):
+        if manifest[key] != file_identity(path):
+            raise ValueError(f"Prepared B candidate {key} changed")
+    continuity = require_review(voice_review, candidate_wave, candidate_cues)
+    processing = manifest["processing_identity"]
     if (processing["voice_id"], processing["backend"]) != (
         voice["id"],
         voice["backend"],
     ):
         raise ValueError("Generated voice identity differs from the selected baseline")
     wave = audio / "voice.wav"
+    copyfile(candidate_wave, wave)
+    copyfile(candidate_cues, audio / "cues.json")
+    if file_identity(wave)["sha256"] != manifest["wave"]["sha256"]:
+        raise ValueError("B candidate waveform changed during freeze")
+    if file_identity(audio / "cues.json")["sha256"] != manifest["cues"]["sha256"]:
+        raise ValueError("B candidate cues changed during freeze")
     info = soundfile.info(wave)
-    atomic_json(audio / "cues.json", cues)
     receipt = {
         "sha256": file_identity(wave)["sha256"],
         "sample_rate": info.samplerate,
         "samples": info.frames,
         "channels": info.channels,
         "processing_identity": processing,
-        "cue_count": len(cues),
+        "cue_count": len(read_json(candidate_cues)),
     }
-    atomic_json(audio / "freeze-receipt.json", receipt)
     atomic_json(
         audio / "voice-config.json",
         {
@@ -110,7 +199,9 @@ def freeze_narration(project, project_path, baseline, runtime_path):
             "playback_rate": 1.0,
         },
     )
-    return receipt
+    result = {**receipt, "continuity_review": continuity}
+    atomic_json(audio / "freeze-receipt.json", result)
+    return result
 
 
 def input_paths(document):
@@ -174,7 +265,9 @@ def compose(args, editorial, baseline):
         )
 
     bookends = prepare_bookends(project)
-    inputs = verify_delivery_inputs(project, args.project, editorial, baseline)
+    inputs = verify_delivery_inputs(
+        project, args.project, editorial, baseline, new=args.mode == "new"
+    )
     render_output = args.output / "body" if bookends else args.output
     options = render.argument_parser().parse_args(
         [
@@ -235,7 +328,11 @@ def compose(args, editorial, baseline):
         if read_editorial(args.episode).binding() != editorial.binding():
             raise ValueError("Editorial bindings changed while rendering")
         verified = verify_delivery_inputs(
-            read_json(args.project), args.project, editorial, baseline
+            read_json(args.project),
+            args.project,
+            editorial,
+            baseline,
+            new=args.mode == "new",
         )
         if verified != inputs:
             raise ValueError("Production inputs changed while rendering")
@@ -356,6 +453,10 @@ def main():
         )
         command.add_argument("--min-free-bytes", type=int)
         command.add_argument("--freeze", action="store_true")
+        command.add_argument("--voice-review", type=Path)
+        command.add_argument(
+            "--voice-group-review", type=Path, action="append", default=[]
+        )
         if mode == "revalidate":
             command.add_argument("--baseline", type=Path)
             command.add_argument("--baseline-sha256")
@@ -393,6 +494,8 @@ def main():
             args.project = args.project.resolve()
             if args.output is not None:
                 args.output = args.output.resolve()
+            if (args.voice_review or args.voice_group_review) and not args.freeze:
+                raise ValueError("Voice review options require --freeze")
             if args.freeze:
                 project = read_json(args.project)
                 if args.mode == "new":
@@ -413,7 +516,12 @@ def main():
                     )
                     with storage:
                         result = freeze_narration(
-                            project, args.project, baseline, args.runtime
+                            project,
+                            args.project,
+                            baseline,
+                            args.runtime,
+                            voice_review=args.voice_review,
+                            reviewed_groups=args.voice_group_review,
                         )
             else:
                 if args.output is None:

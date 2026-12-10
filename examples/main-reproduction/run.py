@@ -159,7 +159,6 @@ def prepare_editorial(job, segments):
         "--evidence",
         "公开声音固定文稿。",
     )
-    return [{"id": EVIDENCE_ID, "url": evidence["url"], "title": item["title"]}]
 
 
 def prepare_silent_audio(job):
@@ -540,7 +539,16 @@ def run(args):
     if default_voice != "b-male-v1":
         raise ValueError("The active baseline must default to B voice")
     job = args.job.resolve()
-    job.mkdir(parents=True, exist_ok=False)
+    if args.voice_review:
+        if args.silent:
+            raise ValueError("--voice-review requires --runtime")
+        if (
+            not (job / "narration.json").is_file()
+            or not (job / "episode.json").is_file()
+        ):
+            raise ValueError("--voice-review requires an existing B-voice fixture job")
+    else:
+        job.mkdir(parents=True, exist_ok=False)
     runtime = job / "runtime.json"
     runtime_config = {
         "font": str(args.font),
@@ -548,8 +556,6 @@ def run(args):
         "remotion_install": str(args.remotion),
     }
     if args.showreel_scripts:
-        if not args.silent:
-            raise ValueError("The public motion-showreel fixture uses silent input")
         ffmpeg = args.ffprobe.with_name("ffmpeg" + args.ffprobe.suffix)
         runtime_config.update(
             motion_showreel_renderer=str(args.showreel_scripts / "render.mjs"),
@@ -557,15 +563,25 @@ def run(args):
             motion_showreel_browser=str(args.browser),
             motion_showreel_ffmpeg=str(ffmpeg),
         )
-    atomic_json(runtime, runtime_config)
     os.environ["NEWS_TO_VIDEO_BROWSER"] = str(args.browser)
     scenes = [{"segments": SILENT_SEGMENTS if args.silent else SEGMENTS}]
-    sources = prepare_editorial(job, scenes[0]["segments"])
+    if not args.voice_review:
+        atomic_json(runtime, runtime_config)
+        prepare_editorial(job, scenes[0]["segments"])
+    item = read_json(job / "package.json")["news"][0]
+    sources = [
+        {"id": EVIDENCE_ID, "url": item["evidence"][0]["url"], "title": item["title"]}
+    ]
     if args.silent:
         cues, voice = prepare_silent_audio(job)
     else:
         narration = job / "narration.json"
-        atomic_json(narration, {"title": "制作流程复现", "scenes": scenes})
+        if args.voice_review:
+            scenes = read_json(narration)["scenes"]
+            review_args = ["--voice-review", args.voice_review]
+        else:
+            atomic_json(narration, {"title": "制作流程复现", "scenes": scenes})
+            review_args = []
         script(
             "production",
             "new",
@@ -576,7 +592,15 @@ def run(args):
             "--runtime",
             args.runtime,
             "--freeze",
+            *review_args,
         )
+        if not args.voice_review:
+            print(
+                "Review audio/candidate/voice.wav at 1× and complete "
+                "audio/candidate/continuity-review.json. "
+                "Resume with --voice-review and the same --job."
+            )
+            return
         cues = read_json(job / "audio/cues.json")
         voice = read_json(job / "audio/voice-config.json")
         if voice["processing_identity"]["voice_id"] != default_voice:
@@ -683,7 +707,19 @@ def run(args):
         },
     )
     project.update(
-        visual_refinement={"shots": choices},
+        visual_refinement={
+            "shots": choices,
+            "director_review": {
+                "schema_version": 1,
+                "kind": "source_only",
+                "evidence_ids": [EVIDENCE_ID],
+                "reason": (
+                    "The fixture verifies caption timing and compositing. Its source "
+                    "only provides those test conditions and supplies no equipment "
+                    "operation or engineering relationship to demonstrate."
+                ),
+            },
+        },
         animatic_review_receipt="animatic-review.json",
     )
     if baseline.document.get("idc_bookends"):
@@ -759,6 +795,11 @@ if __name__ == "__main__":
     mode.add_argument("--runtime", type=lambda value: Path(value).resolve())
     mode.add_argument(
         "--silent", action="store_true", help="Run the public caption test"
+    )
+    parser.add_argument(
+        "--voice-review",
+        type=lambda value: Path(value).resolve(),
+        help="Resume the B-voice fixture with a completed continuity review",
     )
     for argument in ("job", "blender", "font", "ffprobe", "remotion", "browser"):
         parser.add_argument(

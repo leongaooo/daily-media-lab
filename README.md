@@ -16,6 +16,10 @@
 
 ## 先看成果
 
+### B 版配音与 IDC 演示素材 · 2026-12-10
+
+新配音先生成可原速试听的 B 版候选，复核句界音色、术语和尾音后，冻结已听过的干声与字幕时间点。IDC 有证据支持的技术机制要在送审画面里展示对象、触发、变化和结果，并记录实际用到的素材。公开验证使用静音示例。[实施与验证范围](docs/progress/2026-12-10-voice-continuity-and-demonstrations.md)
+
 ### motion-showreel 日更合成 · 2026-12-08
 
 生效基线 `2026.12.08-1` 通过 motion-showreel 合成封存镜头、投影和字幕。已用 IDC 整期复验，并用公开静音样例核对 Blender 母版和字幕。[启用记录](docs/progress/2026-12-08-motion-showreel-candidate.md)

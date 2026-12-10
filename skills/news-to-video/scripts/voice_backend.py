@@ -228,10 +228,37 @@ def audio_key(spoken, identity):
     return hashlib.sha256(payload.encode()).hexdigest()
 
 
-def make_voice(project, runtime, cache):
-    """小批隔离进程补齐未命中片段，限制长稿的进程资源驻留。"""
+def processing_identity(identity, speed):
+    return {
+        **identity,
+        "playback": {"speed": speed, "transform": TEMPO_VERSION},
+        "cleanup": {
+            "enabled": True,
+            "filter": DENOISE_FILTER,
+            "transform": DENOISE_VERSION,
+            "order": "after tempo, before timeline and music",
+        },
+    }
+
+
+def make_voice(project, runtime, cache, reviewed_groups=()):
+    """按同一 B 配置补齐未命中片段，已核对的连读段保持整段波形。"""
     validate_voice(project)
     _, identity = load_profile(runtime)
+    speed = project.get("voice", {}).get("speed", DEFAULT_SPEED)
+    processing = processing_identity(identity, speed)
+    groups = {}
+    covered = set()
+    if reviewed_groups:
+        from voice_review import load_group
+
+        for review in reviewed_groups:
+            (scene, first, last), item = load_group(review, project, processing)
+            interval = {(scene, index) for index in range(first, last + 1)}
+            if covered.intersection(interval):
+                raise ValueError("B continuity groups cannot overlap")
+            groups[(scene, first)] = item
+            covered.update(interval)
     python = Path(runtime["tts_python"])
     if not python.is_file():
         raise FileNotFoundError(
@@ -240,7 +267,12 @@ def make_voice(project, runtime, cache):
     jobs = []
     pending = {}
     for scene_index, scene in enumerate(project["scenes"]):
-        for segment in scene["segments"]:
+        for segment_index, segment in enumerate(scene["segments"]):
+            location = (scene_index, segment_index)
+            if location in covered:
+                if location in groups:
+                    jobs.append(groups[location])
+                continue
             spoken = segment.get("spoken", segment["text"])
             key = audio_key(spoken, identity)
             path = cache / f"{key}.wav"
@@ -274,8 +306,11 @@ def make_voice(project, runtime, cache):
                 check=True,
             )
     items = []
-    speed = project.get("voice", {}).get("speed", DEFAULT_SPEED)
-    for scene_index, text, spoken, key, path in jobs:
+    for job in jobs:
+        if isinstance(job, dict):
+            items.append(job)
+            continue
+        scene_index, text, spoken, key, path = job
         path = tempo_clip(path, speed)
         path = denoise_clip(path)
         audio, sample_rate = sf.read(path, dtype="float32")
@@ -297,13 +332,4 @@ def make_voice(project, runtime, cache):
                 key=path.stem,
             )
         )
-    return items, {
-        **identity,
-        "playback": {"speed": speed, "transform": TEMPO_VERSION},
-        "cleanup": {
-            "enabled": True,
-            "filter": DENOISE_FILTER,
-            "transform": DENOISE_VERSION,
-            "order": "after tempo, before timeline and music",
-        },
-    }
+    return items, processing

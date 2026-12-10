@@ -6,6 +6,8 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
+from PIL import Image
+
 from episode import atomic_json, file_identity
 from production_contract import verify_visual_refinement
 from render import require_backend_scope
@@ -27,6 +29,7 @@ class VisualRefinementTests(unittest.TestCase):
             "end_frame": 2,
             "source": {"path": "scene.blend", "sha256": "blender"},
             "dependencies": [{"path": "overlay.svg", "sha256": "overlay"}],
+            "facts": {"evidence_ids": ["fixture-proof"]},
             "media": {"source_first_frame": 1, "pattern": "frame-%d.png"},
             "receipt": "frames.json",
         }
@@ -63,6 +66,7 @@ class VisualRefinementTests(unittest.TestCase):
             "visual_path": "narrative_v1",
             "voice_window": {"source": self.voice, "start_sample": 0},
             "baseline": {"sha256": self.baseline.sha256},
+            "scope": {"evidence_ids": ["fixture-proof"]},
             "project": {"path": str(sample_dir / "project.json")},
             "motion_report": {"path": str(sample_dir / "motion.json")},
             "observations": [{"shot_id": "mixed"}],
@@ -82,7 +86,7 @@ class VisualRefinementTests(unittest.TestCase):
             },
         )
 
-    def verify(self):
+    def verify(self, require_director_review=False):
         with patch(
             "production_contract.validate_animatic_receipt", return_value=self.preview
         ):
@@ -94,6 +98,7 @@ class VisualRefinementTests(unittest.TestCase):
                 self.root,
                 self.voice,
                 self.baseline,
+                require_director_review=require_director_review,
             )
 
     def test_idc_requires_plan_and_non_idc_can_use_existing_path(self):
@@ -148,6 +153,78 @@ class VisualRefinementTests(unittest.TestCase):
         require_backend_scope({**project, "narrative_version": 1}, args)
         args.legacy_reproduction = True
         require_backend_scope(project, args)
+
+    def test_director_can_record_the_evidence_limit_for_a_source_only_story(self):
+        with self.assertRaisesRegex(ValueError, "needs a director_review"):
+            self.verify(require_director_review=True)
+        director = {
+            "schema_version": 1,
+            "kind": "source_only",
+            "evidence_ids": ["fixture-proof"],
+            "reason": "The release states the result and provides no engineering diagram.",
+        }
+        self.project["visual_refinement"]["director_review"] = director
+        self.assertEqual(
+            self.verify(require_director_review=True)["director_review"], director
+        )
+
+    def test_director_mechanism_needs_ordered_distinct_sealed_frames(self):
+        self.manifest["shots"][0]["end_frame"] = 3
+        sample_dir = self.root / "sample"
+        atomic_json(sample_dir / "shots.json", self.manifest)
+        atomic_json(
+            sample_dir / "motion.json",
+            {
+                "narrative_shots": [
+                    {"shot_id": "mixed", "start_frame": 0, "end_frame": 3}
+                ]
+            },
+        )
+        frames = []
+        for index, color in enumerate(("black", "grey", "white")):
+            image = sample_dir / f"frame-{index + 1}.png"
+            Image.new("RGB", (16, 16), color).save(image)
+            frames.append({"index": index, "sample": file_identity(image)})
+        seal = {
+            "frames": {
+                Path(frame["sample"]["path"]).name: frame["sample"]["sha256"]
+                for frame in frames
+            }
+        }
+        atomic_json(self.root / "frames.json", seal)
+        atomic_json(sample_dir / "frames.json", seal)
+        self.bind_encoded_master()
+        director = {
+            "schema_version": 1,
+            "kind": "mechanism",
+            "evidence_ids": ["fixture-proof"],
+            "demonstrations": [
+                {
+                    "shot_id": "mixed",
+                    "mode": "2d",
+                    "asset": "overlay.svg",
+                    "material_use": "adapted",
+                    "reuse_reason": "Adapt the reusable pipe for this topology.",
+                    "subject": "Pipe",
+                    "trigger": "Valve opens",
+                    "change": "Flow reaches the left pipe",
+                    "result": "Reservoir fills",
+                    "frames": frames,
+                }
+            ],
+        }
+        self.project["visual_refinement"]["director_review"] = director
+        self.assertEqual(
+            self.verify(require_director_review=True)["director_review"], director
+        )
+        original = frames[2]["sample"]
+        frames[2]["sample"] = frames[0]["sample"]
+        with self.assertRaisesRegex(ValueError, "differs from the reviewed master"):
+            self.verify(require_director_review=True)
+        frames[2]["sample"] = original
+        frames[2]["index"] = 1
+        with self.assertRaisesRegex(ValueError, "indices must be ordered"):
+            self.verify(require_director_review=True)
 
 
 if __name__ == "__main__":
