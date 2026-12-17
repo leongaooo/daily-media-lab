@@ -91,7 +91,7 @@
     });
 
     function render() {
-      const active = starts.findLastIndex((start) => position >= start);
+      const active = starts.reduce((selected, start, index) => position >= start ? index : selected, 0);
       scenes.forEach((scene, index) => {
         const visible = index === active;
         scene.hidden = !visible;
