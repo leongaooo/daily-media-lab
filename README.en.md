@@ -16,6 +16,10 @@ If you want to make regular content for your project, team, or community, you ar
 
 ## See the work
 
+### Key-scene review · December 17, 2026
+
+The review page starts paused and provides elapsed time, scrubbing, and scene jumps. Download the [HTML template](skills/news-to-video/assets/key-scene-review.html) and open it in a browser to see the synthetic example.
+
 ### B-voice continuity and IDC demonstrations · 2026-12-10
 
 New narration starts with a B-voice candidate. Review sentence transitions, terminology, and endings at normal speed, then freeze the reviewed dry audio and caption timings. IDC mechanism shots show the subject, trigger, change, and result, and identify the editable asset used on screen. Public verification uses a silent fixture. [Implementation and verification](docs/progress/2026-12-10-voice-continuity-and-demonstrations.md)

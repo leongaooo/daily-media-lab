@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>关键幕审片</title>
+  <style>
+    :root { color-scheme: dark; font: 16px/1.6 system-ui, sans-serif; background: #101719; color: #eff4f2; }
+    * { box-sizing: border-box; }
+    main { max-width: 1100px; margin: auto; padding: 24px 16px; }
+    h1, h2 { line-height: 1.25; margin: 0 0 16px; }
+    .controls, .scene { border: 1px solid #43534e; border-radius: 12px; background: #192322; }
+    .controls { padding: 16px; margin-block: 16px; }
+    .transport, nav { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    button { font: inherit; color: inherit; border: 1px solid #61746b; border-radius: 6px; background: #283934; padding: 6px 12px; cursor: pointer; }
+    button:first-child, button[aria-current="step"] { color: #14211c; background: #d0e6d8; }
+    :focus-visible { outline: 3px solid #ebbd78; outline-offset: 3px; }
+    #seek { width: 100%; margin: 14px 0; accent-color: #ebbd78; }
+    #clock { font-variant-numeric: tabular-nums; }
+    .scene { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; padding: clamp(16px, 4vw, 40px); align-items: center; }
+    .scene[hidden] { display: none; }
+    figure { margin: 0; text-align: center; color: #bdcec6; }
+    figure img, figure video, figure svg { display: block; width: 100%; height: auto; }
+    .diagram { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; padding: 24px 8px; }
+    .diagram span { background: #2a3e36; border: 1px solid #6b8e7e; border-radius: 8px; padding: 12px; }
+    @media (max-width: 680px) { .scene { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <main>
+    <!-- Replace the synthetic scenes with episode material. Timings are cumulative seconds. -->
+    <h1>示例｜模块装配分镜</h1>
+    <section class="controls" aria-label="审片控制">
+      <div class="transport">
+        <button id="play" type="button">播放</button>
+        <button id="restart" type="button">从头播放</button>
+        <span id="state" role="status">未开始</span>
+        <span id="clock">00:00 / 00:00</span>
+      </div>
+      <input id="seek" type="range" aria-label="播放进度" min="0" max="1" step="0.01" value="0">
+      <nav id="chapters" aria-label="分幕跳转"></nav>
+      <noscript>请在支持 JavaScript 的浏览器中打开此审片页。</noscript>
+    </section>
+    <article class="scene" data-start="0" data-label="S01 工厂预装">
+      <div><h2>工厂预装</h2><p>先在工厂形成可运输的模块。</p></div>
+      <figure><div class="diagram"><span>部件</span><b aria-hidden="true">→</b><span>预装模块</span></div><figcaption>合成示意</figcaption></figure>
+    </article>
+    <article class="scene" data-start="8" data-label="S02 现场拼装" hidden>
+      <div><h2>现场拼装</h2><p>预装模块到场后汇入同一拼装区域。</p></div>
+      <figure><div class="diagram"><span>预装模块</span><b aria-hidden="true">→</b><span>拼装区域</span></div><figcaption>合成示意</figcaption></figure>
+    </article>
+  </main>
+  <script>
+    const duration = 16;
+    const scenes = Array.from(document.querySelectorAll('.scene'));
+    const starts = scenes.map((scene) => Number(scene.dataset.start));
+    const play = document.getElementById('play');
+    const state = document.getElementById('state');
+    const clock = document.getElementById('clock');
+    const seek = document.getElementById('seek');
+    const chapters = document.getElementById('chapters');
+    let position = 0;
+    let running = false;
+    let playbackOrigin = 0;
+    let request = 0;
+
+    function formatTime(seconds) {
+      const minutes = String(Math.floor(seconds / 60)).padStart(2, '0');
+      const remainder = String(Math.floor(seconds % 60)).padStart(2, '0');
+      return minutes + ':' + remainder;
+    }
+
+    function stop(label) {
+      running = false;
+      cancelAnimationFrame(request);
+      play.textContent = position >= duration ? '重播' : '播放';
+      state.textContent = label;
+    }
+
+    const buttons = scenes.map((scene, index) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = formatTime(starts[index]) + ' ' + scene.dataset.label;
+      button.addEventListener('click', () => {
+        position = starts[index];
+        stop('已暂停');
+        render();
+      });
+      chapters.append(button);
+      return button;
+    });
+
+    function render() {
+      const active = starts.findLastIndex((start) => position >= start);
+      scenes.forEach((scene, index) => {
+        const visible = index === active;
+        scene.hidden = !visible;
+        buttons[index].setAttribute('aria-current', visible ? 'step' : 'false');
+      });
+      seek.value = position;
+      const elapsed = formatTime(position);
+      seek.setAttribute('aria-valuetext', elapsed);
+      clock.textContent = elapsed + ' / ' + formatTime(duration);
+    }
+
+    function tick(now) {
+      position = Math.min(duration, Math.max(0, (now - playbackOrigin) / 1000));
+      render();
+      if (position >= duration) {
+        stop('播放完毕');
+        return;
+      }
+      request = requestAnimationFrame(tick);
+    }
+
+    function start() {
+      playbackOrigin = performance.now() - position * 1000;
+      running = true;
+      play.textContent = '暂停';
+      state.textContent = '播放中';
+      request = requestAnimationFrame(tick);
+    }
+
+    play.addEventListener('click', () => {
+      if (running) {
+        stop('已暂停');
+        return;
+      }
+      if (position >= duration) position = 0;
+      start();
+    });
+    document.getElementById('restart').addEventListener('click', () => {
+      stop('已暂停');
+      position = 0;
+      render();
+      start();
+    });
+    seek.addEventListener('input', () => {
+      position = Number(seek.value);
+      stop(position >= duration ? '播放完毕' : '已暂停');
+      render();
+    });
+    seek.max = duration;
+    render();
+  </script>
+</body>
+</html>
