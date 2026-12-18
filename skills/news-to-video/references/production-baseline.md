@@ -30,7 +30,7 @@ main 是日更与升级的唯一主线。`scripts/production.py` 负责新一期
 
 ## IDC／AIDC 新闻内首尾基线
 
-候选版本为 `2026.12.18-1`。新闻首尾在封存镜头内完成。正式合成沿用 motion-showreel，使用本期冻结口播及短字幕。启用状态以 `production.py probe` 读取的实际指针为准。回查旧交付以原入口、基线身份和回执为依据。
+候选版本为 `2026.12.18-2`。新闻直接开场。末句及字幕结束后，IDC／AIDC 正式入口接入本期居中结束卡和尾奏。正式合成沿用 motion-showreel，使用本期冻结口播及短字幕。启用状态以 `production.py probe` 读取的实际指针为准。回查旧交付以原入口、基线身份和回执为依据。
 
 正式项目在 `idc_editorial.first_sentence_end_cue` 填写首句最后一个冻结字幕 cue 的全片序号，从 1 起算。入口用该 cue 的实测音频结束时间核验 5 秒上限，结果写入制作和编码回执。项目采用新闻镜头内角标和尾音编排，省略 `idc_bookends`。制作侧仍需看片核对角标、首句是否兑现承诺、画面与字幕是否同步、以及末句实际交付的判断。
 
@@ -45,6 +45,8 @@ main 是日更与升级的唯一主线。`scripts/production.py` 负责新一期
 维护者的本机发行使用单独管理的固定曲目配置。公开工作区在传入的 runtime JSON 中指定 `idc_bookend_music`，字段为相对 runtime 的 `path`、原始 WAV 的 `sha256`、`attribution` 与 `rights`。输入须是授权或原创的 48 kHz 立体声 WAV。也可以配置 [按节目日期轮值的曲库](audio-production.md#配乐调音台)。正式回执绑定曲源、两个切点、编码前后比较、移位 SRT 及切点抽帧。完整原速观看和分设备试听在看片时逐项记录。保留片头、尾幕的可编辑源及封存 MP4 供恢复。
 
 正式交付消息从 `delivery_copy.headline` 复制标题。修订可通过 `revalidate --publish-title` 绑定已确认的标题。
+
+启用居中片尾时，在项目的 `idc_editorial.closing` 填写当期 `subject` 和 `tracking`。追踪文案取自当期已确认稿件，在试片中一起核对。片尾使用本机已核验的轮值素材，公开工作区沿用运行配置的 `idc_bookend_music`，并可指定 `source_start_seconds`。重做已批准的配乐时可通过 `idc_editorial.closing.score_track_id` 选用同一首已登记曲目，常规新作按日期轮值。字体沿用项目或运行配置；可用运行项 `idc_tail_bold_font` 指定已安装的粗体。正式回执同时绑定锁定口播、字幕、结束卡和配乐输入身份。
 
 ## 升级执行顺序
 

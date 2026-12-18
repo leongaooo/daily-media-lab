@@ -11,7 +11,8 @@ from music_bed import duck_envelope, loop_bed, speech_activity
 ROTATION_NAME = "idc-music-rotation.local.json"
 
 
-def select_score(baseline, project, runtime_path):
+def select_score(baseline, project, runtime_path, *, track_id=None):
+    """Use the date rotation unless the edition explicitly selects a trusted track."""
     path = baseline.asset_directory / ROTATION_NAME
     if not path.is_file():
         runtime = read_json(runtime_path) if runtime_path.is_file() else {}
@@ -26,7 +27,7 @@ def select_score(baseline, project, runtime_path):
     policy = read_json(path)
     anchor = date.fromisoformat(policy["first_date"])
     episode = date.fromisoformat(project["date_label"])
-    if episode < anchor:
+    if episode < anchor and track_id is None:
         return None
     entries = policy["tracks"]
     if len(entries) != 3 or len({entry["id"] for entry in entries}) != 3:
@@ -43,7 +44,13 @@ def select_score(baseline, project, runtime_path):
     ):
         raise ValueError("IDC music rotation requires the approved fixed mix levels")
     day = (episode - anchor).days
-    index = day % len(entries)
+    if track_id is None:
+        index = day % len(entries)
+    else:
+        ids = [entry["id"] for entry in entries]
+        if track_id not in ids:
+            raise ValueError(f"IDC score track is absent from the trusted rotation: {track_id}")
+        index = ids.index(track_id)
     song = entries[index]
     return {**song, "path": str(path.parent / song["path"])}, {
         "date": episode.isoformat(),

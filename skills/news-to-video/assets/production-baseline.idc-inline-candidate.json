@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "2026.12.18-1",
+  "version": "2026.12.18-2",
   "frame": {
     "width": 1920,
     "height": 1080,
@@ -27,5 +27,6 @@
   },
   "idc_bookends": false,
   "composition_engine": "motion_showreel",
-  "idc_editorial": "inline"
+  "idc_editorial": "inline",
+  "idc_inline_tail": "centered"
 }

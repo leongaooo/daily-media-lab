@@ -118,6 +118,11 @@ def resolve_baseline(explicit=None, checksum=None):
         baseline["idc_editorial"] != IDC_INLINE or baseline.get("idc_bookends")
     ):
         raise ValueError("Invalid IDC inline editorial policy")
+    if "idc_inline_tail" in baseline and (
+        baseline.get("idc_editorial") != IDC_INLINE
+        or baseline["idc_inline_tail"] != "centered"
+    ):
+        raise ValueError("Invalid IDC inline tail policy")
     return Baseline(
         expected_path, checksum, baseline, "active" if explicit is None else "candidate"
     )

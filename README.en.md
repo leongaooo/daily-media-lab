@@ -18,7 +18,7 @@ If you want to make regular content for your project, team, or community, you ar
 
 ### IDC/AIDC in-story opening and close candidate · December 18, 2026
 
-The first frame shows the news itself, the opening line answers the headline within five seconds, and the final shot stays with the story. A text template records per-video metrics at 24 hours and seven days. [Implementation and verification](docs/progress/2026-12-18-idc-inline-candidate.md)
+The first frame shows the news itself, and the opening line answers the headline within five seconds. The final line leads into a centered end card with music, story-specific developments to track, and a prompt for viewers to suggest future topics. A text template records per-video metrics at 24 hours and seven days. [Implementation and verification](docs/progress/2026-12-18-idc-inline-candidate.md)
 
 ### Key-scene review · December 17, 2026
 

@@ -463,6 +463,16 @@ def check_accepted_media(plan, changes):
             or "idc_bookends" in validation
         ):
             raise ValueError("IDC upgrade acceptance requires the inline editorial delivery")
+    if policy.get("idc_inline_tail") == "centered":
+        tail = validation.get("idc_inline_tail", {})
+        if (
+            tail.get("full_decode_passed") is not True
+            or not isinstance(tail.get("inputs"), dict)
+            or tail["inputs"] != production.get("idc_inline_tail")
+            or tail.get("video") != production["artifacts"]["video.mp4"]
+            or tail.get("captions") != production["artifacts"]["captions.srt"]
+        ):
+            raise ValueError("IDC upgrade acceptance requires the encoded centered tail")
     return {"episode_id": production["episode"]["episode_id"], "media": media}
 
 

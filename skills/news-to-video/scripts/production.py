@@ -13,6 +13,7 @@ import subprocess
 import sys
 
 import idc_bookends
+import idc_inline_tail
 
 from episode import atomic_json, file_identity, read_json, verify_identity
 from media_storage import (
@@ -268,7 +269,10 @@ def compose(args, editorial, baseline):
     inputs = verify_delivery_inputs(
         project, args.project, editorial, baseline, new=args.mode == "new"
     )
-    render_output = args.output / "body" if bookends else args.output
+    inline_tail = idc_inline_tail.prepare(
+        project, args.project.parent, editorial.packages, baseline, args.runtime
+    )
+    render_output = args.output / "body" if bookends or inline_tail else args.output
     options = render.argument_parser().parse_args(
         [
             str(args.project),
@@ -285,6 +289,8 @@ def compose(args, editorial, baseline):
         keep.append(Path(source["path"]))
     if bookends:
         keep.extend(input_paths(bookends.inputs()))
+    if inline_tail:
+        keep.extend(input_paths(inline_tail))
     job = managed_job(args.output)
     if args.mode == "new" and job:
         start_job(job, keep=keep)
@@ -305,6 +311,8 @@ def compose(args, editorial, baseline):
         }
         if bookends:
             expected["idc_bookends"] = bookends.inputs()
+        if inline_tail:
+            expected["idc_inline_tail"] = inline_tail
         if pending.exists():
             if read_json(pending) != expected:
                 raise ValueError(
@@ -380,6 +388,23 @@ def compose(args, editorial, baseline):
             atomic_json(args.output / "validation.json", validation)
         elif "idc_editorial" in inputs:
             validation["idc_editorial"] = inputs["idc_editorial"]
+            if inline_tail:
+                tail = idc_inline_tail.compose(
+                    inline_tail, render_output, args.output, validation
+                )
+                if inline_tail != idc_inline_tail.prepare(
+                    read_json(args.project), args.project.parent, editorial.packages,
+                    baseline, args.runtime,
+                ):
+                    raise ValueError("IDC centered-tail inputs changed during composition")
+                validation["idc_inline_tail"] = {"inputs": inline_tail, **tail}
+                validation["duration"] = tail["frame_count"] / validation["fps"]
+                validation["encoded_metadata"]["duration"] = validation["duration"]
+                rail["picture_frame_count"] = tail["frame_count"]
+                validation["artifacts"] = {
+                    name: file_identity(args.output / name)
+                    for name in validation["artifacts"]
+                }
             atomic_json(args.output / "validation.json", validation)
         artifacts = {
             name: file_identity(args.output / name)

@@ -144,6 +144,38 @@ class InlineProductionTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "isolated inline"):
                 verify()
 
+            # A centered-tail release cannot be approved against a body-only encode.
+            production["previous_delivery"] = None
+            candidate = Change(
+                BASELINE,
+                None,
+                json.dumps(
+                    {"idc_editorial": "inline", "idc_inline_tail": "centered"}
+                ).encode(),
+            )
+            baseline["sha256"] = candidate.after
+            encoded = {
+                "production_baseline": baseline,
+                "full_decode_passed": True,
+                "idc_editorial": timing,
+            }
+            atomic_json(validation, encoded)
+            production["artifacts"]["validation.json"] = file_identity(validation)
+            with self.assertRaisesRegex(ValueError, "encoded centered tail"):
+                verify()
+
+            tail_inputs = {"copy": {"tracking": ["开工公告"]}}
+            encoded["idc_inline_tail"] = {
+                "inputs": tail_inputs,
+                "full_decode_passed": True,
+                "video": file_identity(video),
+                "captions": file_identity(captions),
+            }
+            atomic_json(validation, encoded)
+            production["artifacts"]["validation.json"] = file_identity(validation)
+            production["idc_inline_tail"] = tail_inputs
+            self.assertEqual(verify()["episode_id"], "test-inline-new")
+
 
 if __name__ == "__main__":
     unittest.main()
