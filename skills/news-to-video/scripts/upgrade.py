@@ -419,17 +419,24 @@ def check_accepted_media(plan, changes):
     )}
     production = read_json(files["production_receipt"])
     baseline = next(change for change in changes["local"] if change.relative == BASELINE)
-    if (
-        production.get("schema_version") != 1
-        or production.get("kind") != "production_delivery"
-        or production.get("mode") != "revalidate"
-        or not production.get("previous_delivery")
-        or production["previous_delivery"]["sha256"] == media["video"]["sha256"]
-    ):
-        raise ValueError("Acceptance needs a new revalidation output and its previous delivery identity")
+    if production.get("schema_version") != 1 or production.get("kind") != "production_delivery":
+        raise ValueError("Acceptance needs a formal production delivery")
+    policy = json.loads(baseline.contents)
     actual = production["baseline"]
     if actual["version"] != plan["version"] or actual["sha256"] != baseline.after:
         raise ValueError("The candidate production receipt must use this local baseline version")
+    previous = production.get("previous_delivery")
+    if production.get("mode") == "revalidate":
+        if not previous or previous["sha256"] == media["video"]["sha256"]:
+            raise ValueError("Acceptance needs a new revalidation output and its previous delivery identity")
+    elif not (
+        policy.get("idc_editorial") == "inline"
+        and production.get("mode") == "new"
+        and actual.get("selected_by") == "active"
+        and "previous_delivery" in production
+        and previous is None
+    ):
+        raise ValueError("A new-job acceptance requires the isolated inline production entry")
     for key, filename in (("video", "video.mp4"), ("captions", "captions.srt")):
         identity = production["artifacts"][filename]
         if identity["sha256"] != media[key]["sha256"] or Path(identity["path"]).resolve() != files[key]:
@@ -437,7 +444,7 @@ def check_accepted_media(plan, changes):
     validation = read_json(checked_evidence(production["artifacts"]["validation.json"], "Render validation"))
     if validation.get("full_decode_passed") is not True or validation.get("production_baseline") != actual:
         raise ValueError("Accepted video must have a complete decode and the same baseline")
-    if json.loads(baseline.contents).get("idc_bookends"):
+    if policy.get("idc_bookends"):
         packaging = validation.get("idc_bookends", {})
         if (
             packaging.get("full_decode_passed") is not True
@@ -447,6 +454,15 @@ def check_accepted_media(plan, changes):
             or packaging.get("captions") != production["artifacts"]["captions.srt"]
         ):
             raise ValueError("IDC upgrade acceptance requires the complete packaged delivery")
+    if policy.get("idc_editorial") == "inline":
+        timing = production.get("inputs", {}).get("idc_editorial")
+        if (
+            not isinstance(timing, dict)
+            or timing.get("mode") != "inline"
+            or timing != validation.get("idc_editorial")
+            or "idc_bookends" in validation
+        ):
+            raise ValueError("IDC upgrade acceptance requires the inline editorial delivery")
     return {"episode_id": production["episode"]["episode_id"], "media": media}
 
 

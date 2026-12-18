@@ -47,4 +47,4 @@ python './skills/news-to-video/scripts/production.py' new --episode '<episode.js
 
 台账先落盘而节目回执失败时，恢复先检查稳定采用标记并补回执，不重复追加。混合节目逐领域提交，保留部分成功，不假称跨Markdown原子事务，不为补台账重渲染。reviewed必须绑定实际检查的合成输入，复核A不能交付B。失败回执保留reason/resume_from，不推进成功阶段；节目工具记录执行者的实际交付证据，不能自动证明用户已收到。
 
-根目录news中的使用者台账和tracker不能随技能更新清空。IDC新增来源和清洁模板，Web3历史与许可保留。每批修改任一媒体技能前询问是否同步维护者配置的公开副本，同批明确答复沿用；正常新闻与视频使用不增加该确认。详见 [维护约定](../skills/news-to-video/references/media-maintenance.md)。
+根目录news中的使用者台账和tracker不能随技能更新清空。IDC新增来源和清洁模板，Web3历史与许可保留。每批修改任一媒体技能前询问是否同步维护者配置的公开副本，同批明确答复沿用；正常新闻与视频使用不增加该确认。 IDC／AIDC 单条发布的时码和观众数据按[手动复盘模板](../skills/news-to-video/references/idc-aidc-trend-entry.md)存到自配的文字目录。详见 [维护约定](../skills/news-to-video/references/media-maintenance.md)。

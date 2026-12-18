@@ -88,6 +88,8 @@ python scripts/episode.py adopt episode.json --revision 10 --domain idc --ledger
 3. 记录 `animatic_reviewed` 时，把 MP4 和预演回执登记为输出，以 `--review-receipt` 指向该回执，把基线、预演项目、运动报告、验证报告、播放器记录、母版、窗口和真实消费源码登记为输入。正式合成后，`reviewed` 用同一选项登记 `kind: "delivery_review"` 的回执文件，关联 `episode_id`、由 `composed` 登记并实际检查的 `video`、`captions`、`validation`、逐幕 `scene_reviews` 及 `limitations`。每幕描述所见并附抽帧文件身份。
 4. 两类回执分别保留完整解码、画面抽查、连续播放、技能执行的观看与试听，以及实际收到的用户认可范围。核对读音、口播清晰度、混音、声画同步和尾音完整性。用户的集中审片确认按该视觉版本和范围记录。播放器到尾只登记播放证据。资料或消费者变化后重做受影响的预演，已登记产物的内容身份受原阶段校验保护。
 
+IDC／AIDC 新闻内首尾节目同时交接首句结束、首事实、第二事实和末条关键信息的实际显示时码。获知实际发布后，用[手动复盘](daily-editorial-workflow.md#手动复盘)按发布版本建单条文字记录。
+
 ### 稳定日更门槛
 
 需要声明稳定日更结论的新项目在项目 JSON 中加入 `stability_gate_version: 1`，并在预演回执中填写 `stability_gate`。门槛按 `technical_decode`、`actual_visual`、`continuous_av`、`manual_viewing`、`manual_listening`、`phone_viewing`、`headphone_listening`、`speaker_listening`、`audience_recall`、`cross_machine` 和 `user_approval` 分层记录。每层只能使用 `passed`、`not_run` 或 `blocked`，通过层必须给出证据引用，未通过层必须给出原因。

@@ -10,6 +10,8 @@
 
 ## 当前焦点
 
+IDC／AIDC 新闻内首尾候选及手动趋势模板见 [EXP-23](progress/2026-12-18-idc-inline-candidate.md)。已安装基线用 production.py probe 核对。
+
 下期 IDC 在分镜先定每镜的信息任务、证据、素材作用和承接。编码后在正式 MP4 上逐镜核对实际用到的素材、动作与口播字幕及镜头承接，按显示时间点记录缺口。B 版新配音先试听候选，再冻结同一份干声和 cue。听到句间换声时，可按同幕连续字幕生成同一 B 版的连读候选，核对字词与实测时间后再复听。[EXP-21 实施与验证范围](progress/2026-12-10-voice-continuity-and-demonstrations.md)
 
 本机资产层调音台常备，首尾音乐、正文人声和正文背景音乐的默认值均为 +32 dB。下一期 IDC 在正式混音后核对固定入口切换与两处交接。[EXP-16 实施核验](progress/2026-12-03-mixer-asset.md)

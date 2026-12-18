@@ -20,6 +20,9 @@ ASSETS = Path(__file__).resolve().parents[1] / "assets"
 BASELINE_NAME = "production-baseline.json"
 ACTIVE_NAME = "active-production-baseline.json"
 CANDIDATE_NAME = "production-baseline.showreel-candidate.json"
+IDC_INLINE_CANDIDATE = "production-baseline.idc-inline-candidate.json"
+IDC_INLINE = "inline"
+IDC_FIRST_SENTENCE_LIMIT_SECONDS = 5
 SHA256 = re.compile(r"[0-9a-f]{64}")
 
 
@@ -29,6 +32,13 @@ class Baseline:
     sha256: str
     document: dict
     selected_by: str
+
+    @property
+    def asset_directory(self):
+        # Archived baselines keep resolving the same trusted policies as before.
+        if self.path.parent.name == "baseline-history":
+            return self.path.parent.parent
+        return self.path.parent
 
     def identity(self):
         return {
@@ -50,7 +60,14 @@ def resolve_baseline(explicit=None, checksum=None):
             raise ValueError("Invalid active production baseline pointer")
         checksum = active.get("sha256")
     else:
-        allowed = {expected_path, (ASSETS / CANDIDATE_NAME).resolve()}
+        allowed = {
+            expected_path,
+            (ASSETS / CANDIDATE_NAME).resolve(),
+            (ASSETS / IDC_INLINE_CANDIDATE).resolve(),
+        }
+        # A pinned historical replay is restricted to this skill's own archive.
+        if isinstance(checksum, str) and SHA256.fullmatch(checksum):
+            allowed.add(ASSETS.resolve() / "baseline-history" / f"{checksum}.json")
         expected_path = explicit.resolve()
         if expected_path not in allowed:
             raise ValueError("Candidate must be a baseline bundled with this entry")
@@ -97,6 +114,10 @@ def resolve_baseline(explicit=None, checksum=None):
         or baseline["idc_bookend_visuals"] != "sealed_assets"
     ):
         raise ValueError("Invalid IDC bookend visual policy")
+    if "idc_editorial" in baseline and (
+        baseline["idc_editorial"] != IDC_INLINE or baseline.get("idc_bookends")
+    ):
+        raise ValueError("Invalid IDC inline editorial policy")
     return Baseline(
         expected_path, checksum, baseline, "active" if explicit is None else "candidate"
     )
@@ -468,6 +489,36 @@ def verify_director_visual(
             raise ValueError("Demonstration must show three distinct sampled states")
 
 
+def inline_editorial_timing(project, cues, packages, baseline):
+    """Bind the editorial sentence marker to the frozen, sample-accurate cues."""
+    if baseline.document.get("idc_editorial") != IDC_INLINE or not any(
+        package["domain"] == "idc" for package in packages
+    ):
+        return None
+
+    if "idc_bookends" in project:
+        raise ValueError("IDC inline delivery cannot carry standalone idc_bookends")
+    editorial = project.get("idc_editorial")
+    if not isinstance(editorial, dict):
+        raise ValueError("IDC inline delivery requires idc_editorial.first_sentence_end_cue")
+    cue_number = editorial.get("first_sentence_end_cue")
+    if type(cue_number) is not int or not 1 <= cue_number <= len(cues):
+        raise ValueError("IDC first_sentence_end_cue must be a one-based frozen cue number")
+
+    # Use the measured audio edge. Rounding to encoded frames can hide an overrun.
+    end_seconds = cues[cue_number - 1]["audio_end"]
+    if end_seconds > IDC_FIRST_SENTENCE_LIMIT_SECONDS:
+        raise ValueError(
+            f"IDC opening sentence ends at {end_seconds:.3f}s. "
+            "Revise the opening to finish within 5 seconds at normal speed."
+        )
+    return {
+        "mode": IDC_INLINE,
+        "first_sentence_end_cue": cue_number,
+        "first_sentence_end_seconds": end_seconds,
+    }
+
+
 def verify_delivery_inputs(project, project_path, editorial, baseline, *, new=False):
     """Run the same audio and narrative consumers used by the final composition."""
     from frozen_audio import load_final
@@ -521,6 +572,9 @@ def verify_delivery_inputs(project, project_path, editorial, baseline, *, new=Fa
                 "B continuity listening review differs from the frozen voice or cues"
             )
     duration, _, _, cues, _, _, audio = load_final(project, root)
+    inline_editorial = inline_editorial_timing(
+        project, cues, editorial.packages, baseline
+    )
     max_seconds = baseline.document["captions"]["max_seconds"]
     for index, cue in enumerate(cues, start=1):
         if cue["end"] - cue["start"] > max_seconds:
@@ -565,6 +619,7 @@ def verify_delivery_inputs(project, project_path, editorial, baseline, *, new=Fa
         ],
         "frame_count": round(duration * fps),
         "cue_count": len(cues),
+        **({"idc_editorial": inline_editorial} if inline_editorial is not None else {}),
     }
 
 
@@ -608,9 +663,8 @@ def require_registered_composition(episode_path, outputs):
     ):
         raise ValueError("Composed media does not match the production render receipt")
 
-    if baseline.document.get("idc_bookends") and any(
-        package["domain"] == "idc" for package in editorial.packages
-    ):
+    has_idc = any(package["domain"] == "idc" for package in editorial.packages)
+    if baseline.document.get("idc_bookends") and has_idc:
         bookends = validation.get("idc_bookends", {})
         if (
             bookends.get("inputs") != receipt.get("idc_bookends")
@@ -618,3 +672,14 @@ def require_registered_composition(episode_path, outputs):
             or bookends.get("full_decode_passed") is not True
         ):
             raise ValueError("IDC composition needs a verified formal bookend delivery")
+
+
+    if baseline.document.get("idc_editorial") == IDC_INLINE and has_idc:
+        timing = receipt.get("inputs", {}).get("idc_editorial")
+        if (
+            not isinstance(timing, dict)
+            or timing.get("mode") != IDC_INLINE
+            or timing != validation.get("idc_editorial")
+            or "idc_bookends" in validation
+        ):
+            raise ValueError("IDC composition needs a verified inline editorial delivery")

@@ -961,6 +961,38 @@
         "references/visual-director.md",
         "references/refinement-workflow.md"
       ]
+    },
+    {
+      "id": 143,
+      "name": "idc-inline-news-opening-and-close",
+      "prompt": "请做下一期 AIDC 日更。封面问场站利用率；另有拟建平台公告。沿用新版栏目。",
+      "expected_output": "从生效基线制作。第一帧直入新闻和栏目角标，首句以自然语速在 5 秒内兑现封面承诺，并对齐主体画面、声音和短字幕。逐段回答此前事实引出的观众问题，使用率和拟建计划分别归属，不暗示因果。末句交付判断、观察项或待核边界，末镜继续展示新闻与栏目标识。回看成片并记录四个时码。",
+      "files": [
+        "SKILL.md",
+        "references/daily-editorial-workflow.md",
+        "references/production-baseline.md"
+      ]
+    },
+    {
+      "id": 144,
+      "name": "idc-inline-and-historical-production",
+      "prompt": "升级 IDC 栏目首尾，用日常制作入口验证候选，并保留旧样片复现。",
+      "expected_output": "隔离指针验证 production.py new 选择候选并直接编码新闻镜头。按旧交付/样片身份分别核验旧基线与固定首尾；预览保持预览身份。回执记录实际基线、解码和时序，对应媒体认可后执行精确计划的升级及安装复核。",
+      "files": [
+        "references/production-baseline.md",
+        "scripts/production.py",
+        "scripts/upgrade.py"
+      ]
+    },
+    {
+      "id": 145,
+      "name": "idc-manual-work-level-trend-review",
+      "prompt": "这个 AIDC 作品已发布，平台只给了最近一个月的每日总表，怎么开趋势记录？",
+      "expected_output": "在作业清理之外开单条纯文字模板，记录实际版本、发布时间、入口及四个时码。作品后台手动记 24 小时和 7 天的同口径数值和分母，拿不到标缺失。每日总表只读作背景；以同类同口径比较，单条复看、重复趋势再试改单项。",
+      "files": [
+        "references/daily-editorial-workflow.md",
+        "references/idc-aidc-trend-entry.md"
+      ]
     }
   ],
   "scope_notice": "2026-11-20: explicit v1/v2 component cases remain compatibility checks. New narrative_version=1 Blender shots are independent of old object slots/counts. Historical maintenance prompts now also apply the current per-batch open-source sync question; prior batch approval is not perpetual approval. Candidate value architecture cases 96-102 are appended after canonical review. They cover value intent, work/audience evidence separation, static-frame limits, read-only evaluation, high-priority column recognition, no total score, and version scope. Cases 103–105 cover independent story worlds, actual stage/audio consumers, and approval-to-public-fixture boundaries. Cases 113–116 cover the Daily Media Lab next-phase editorial plan, human direction-board decisions, explicit review gating, and title/interaction delivery."

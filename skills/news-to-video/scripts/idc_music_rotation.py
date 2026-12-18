@@ -12,7 +12,7 @@ ROTATION_NAME = "idc-music-rotation.local.json"
 
 
 def select_score(baseline, project, runtime_path):
-    path = baseline.path.with_name(ROTATION_NAME)
+    path = baseline.asset_directory / ROTATION_NAME
     if not path.is_file():
         runtime = read_json(runtime_path) if runtime_path.is_file() else {}
         configured = runtime.get("idc_music_rotation")

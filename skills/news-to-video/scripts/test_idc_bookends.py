@@ -17,7 +17,7 @@ class IDCBookendTest(unittest.TestCase):
         self.root = Path(directory.name)
         self.runtime = self.root / "runtime.json"
         self.baseline = SimpleNamespace(
-            path=self.root / "baseline.json",
+            asset_directory=self.root,
             document={"idc_bookends": True},
         )
         self.packages = [{"domain": "idc"}]

@@ -378,6 +378,9 @@ def compose(args, editorial, baseline):
                 }
             )
             atomic_json(args.output / "validation.json", validation)
+        elif "idc_editorial" in inputs:
+            validation["idc_editorial"] = inputs["idc_editorial"]
+            atomic_json(args.output / "validation.json", validation)
         artifacts = {
             name: file_identity(args.output / name)
             for name in (

@@ -16,6 +16,10 @@ If you want to make regular content for your project, team, or community, you ar
 
 ## See the work
 
+### IDC/AIDC in-story opening and close candidate · December 18, 2026
+
+The first frame shows the news itself, the opening line answers the headline within five seconds, and the final shot stays with the story. A text template records per-video metrics at 24 hours and seven days. [Implementation and verification](docs/progress/2026-12-18-idc-inline-candidate.md)
+
 ### Key-scene review · December 17, 2026
 
 The review page starts paused and provides elapsed time, scrubbing, and scene jumps. Download the [HTML template](skills/news-to-video/assets/key-scene-review.html) and open it in a browser to see the synthetic example.

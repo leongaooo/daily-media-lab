@@ -12,7 +12,7 @@ main 是日更与升级的唯一主线。`scripts/production.py` 负责新一期
 4. 冻结后按实测 cue 校准镜头、动作、字幕和尾音。由技能完成带声技术预演和声画自验，登记[日更成片回执](editorial-handoff.md#日更成片回执)，并按实测帧区间及证据封存用于正式合成的 `narrative_manifest`。
 5. 运行 `production.py new --episode EPISODE --project PROJECT --output OUTPUT --runtime RUNTIME`。入口复核锁稿、证据、基线的声音和短字幕条件，验证母版和完整解码，写出 MP4、SRT 及 production-receipt.json。下次新一期运行时重新读取已启用基线，节目和项目无需指定版本。
 
-IDC 日更在步骤 1 标明片头进入正文、正文进入尾幕的视觉锚点和首条引导字幕，在步骤 4 用实测 cue 检查两处声画连续性，在步骤 5 复查编码片。创作与验收按[栏目衔接](daily-editorial-workflow.md#栏目片头正文与尾幕的衔接)执行。
+启用新闻内首尾基线时，IDC／AIDC 日更在步骤 1 设计新闻首帧、逐段问答和新闻末镜，在步骤 4 对齐冻结声及实测 cue，在步骤 5 [复查编码片](daily-editorial-workflow.md#idc-和-aidc-新闻内首尾)。固定包装基线仍复核两处切点。
 
 ## main 升级复验
 
@@ -27,6 +27,12 @@ IDC 日更在步骤 1 标明片头进入正文、正文进入尾幕的视觉锚�
 日更使用 [garden-skills 的 motion-showreel](https://github.com/ConardLi/garden-skills/tree/f2d7adeaf53dcce3d0eb19cbffe8c04f4c636c2a/skills/motion-showreel)。检出该提交后，在 `skills/motion-showreel/scripts` 用 `npm ci --ignore-scripts` 安装锁定依赖。调用时使用已安装的 Chrome，以及放在同一目录的 `ffmpeg` 和 `ffprobe`。在本机运行配置填写绝对路径 `motion_showreel_renderer`（上游 `scripts/render.mjs`）、`motion_showreel_dependencies`（上游 `scripts` 目录）、`motion_showreel_browser`、`motion_showreel_ffmpeg`、`ffprobe` 和已有 `font`。正式环境按相应节目准备授权声音和栏目资产。临时预演可用 `render.py --backend-only --visual-engine motion_showreel`。
 
 日更合成消费 `narrative_v1` 封存帧与已编译投影。旧组件工程沿用版本锁定的 Remotion 复现入口，迁移到新后端的画面先封存为母版。切换依照下文的升级执行顺序。两种入口的验收与回执分别记载实际后端。
+
+## IDC／AIDC 新闻内首尾基线
+
+候选版本为 `2026.12.18-1`。新闻首尾在封存镜头内完成。正式合成沿用 motion-showreel，使用本期冻结口播及短字幕。启用状态以 `production.py probe` 读取的实际指针为准。回查旧交付以原入口、基线身份和回执为依据。
+
+正式项目在 `idc_editorial.first_sentence_end_cue` 填写首句最后一个冻结字幕 cue 的全片序号，从 1 起算。入口用该 cue 的实测音频结束时间核验 5 秒上限，结果写入制作和编码回执。项目采用新闻镜头内角标和尾音编排，省略 `idc_bookends`。制作侧仍需看片核对角标、首句是否兑现承诺、画面与字幕是否同步、以及末句实际交付的判断。
 
 ## IDC 正式交付的栏目包装
 
@@ -43,7 +49,7 @@ IDC 日更在步骤 1 标明片头进入正文、正文进入尾幕的视觉锚�
 ## 升级执行顺序
 
 1. 在隔离目录准备本机与公开候选，保留对应安装前置哈希及受保护文件。准备 IDC 和非 IDC 两个不同节目作默认入口的继承检查。
-2. 使用候选目录的 `production.py revalidate --episode EPISODE --project PROJECT --baseline CANDIDATE --baseline-sha256 SHA --output NEW_OUTPUT`。复验另存，沿用锁稿与冻结声。执行适用正负回归及切点复核。
+2. 使用候选目录的 `production.py revalidate --episode EPISODE --project PROJECT --baseline CANDIDATE --baseline-sha256 SHA --output NEW_OUTPUT`。复验另存，沿用锁稿与冻结声。执行适用正负回归及切点复核。 原素材只有审片预览、尚无正式交付时，新闻内首尾候选在隔离工作区启用候选指针，再以默认 `production.py new` 生成完整交付回执。原预览继续按原身份保留。
 3. 私有升级计划绑定候选视频、SRT、正式回执和待验证事项。执行 `upgrade.py validate PLAN --receipt CHECK`。提交公开候选分支的允许内容并核对该提交的回归。
 4. 用户明确认可该计划和候选媒体后，把计划、MP4、SRT、正式回执的 SHA-256 写入该次认可记录。执行 `upgrade.py activate PLAN --acceptance ACCEPTANCE --receipt INSTALL`，再执行 `upgrade.py verify PLAN --receipt VERIFY`。工具按两侧锁和恢复日志安装，末尾写入生效指针，并实际从两侧默认入口复验。失败时由原计划的激活路径恢复，核对已有或后续修改后再继续。
 5. 核对公开 Git 提交和默认分支上的 CI。正式新作由 `production.py new` 读取当前指针。已交付片的认可保存在原交付身份下。

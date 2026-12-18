@@ -33,7 +33,7 @@ class Bookends:
 
 def fixed_pictures(baseline, runtime_path):
     """Resolve the trusted packaging policy outside the per-episode project."""
-    path = baseline.path.with_name(PICTURE_POLICY_NAME)
+    path = baseline.asset_directory / PICTURE_POLICY_NAME
     if not path.is_file():
         runtime = read_json(runtime_path) if runtime_path.is_file() else {}
         configured = runtime.get("idc_bookend_picture_policy")
@@ -88,7 +88,7 @@ def prepare(project, root, packages, baseline, runtime_path, *, historical=False
     from idc_music_rotation import select_score
 
     selection = select_score(baseline, project, runtime_path)
-    managed = baseline.path.with_name(POLICY_NAME)
+    managed = baseline.asset_directory / POLICY_NAME
     policy = (
         selection[0]
         if selection
