@@ -576,7 +576,7 @@
       "id": 91,
       "name": "media-work-root-and-safe-cleanup",
       "prompt": "本机后续媒体资产改用E盘，C盘已满，请清理安全文件。公开用户可能没有E盘。",
-      "expected_output": "本机新作业使用E:/CodexMedia/jobs/YYYY-MM-DD/episode-id及E:/CodexMedia/cache或job内暂存，显式输出路径；用户指定目录优先，公开工作根可配置，不把E盘设为跨机器要求。先盘点与排除活跃文件，只清理本任务可识别可再生文件；迁移先复制核验哈希/引用/恢复再删重复，保护冻结声、源、母版、回执、许可与他人文件。 生产子进程TEMP/TMP指向所选工作根cache或job临时目录，仅设子进程环境或finally恢复终端值，不改系统全局。",
+      "expected_output": "新作业使用配置的作业根下 jobs/YYYY-MM-DD/episode-id、受管缓存或作业内暂存，显式输出路径，用户指定目录优先。先盘点与排除活跃文件，只清理本任务可识别可再生文件；迁移先复制核验哈希/引用/恢复再删重复，保护冻结声、源、母版、回执、许可与他人文件。 生产子进程TEMP/TMP指向所选工作根cache或job临时目录，仅设子进程环境或finally恢复终端值，不改系统全局。",
       "files": []
     },
     {
