@@ -10,7 +10,8 @@ import numpy as np
 import soundfile as sf
 
 from qwen_weights import load_qwen_weights
-from voice_backend import load_profile, read_json
+from qwen_prompt import compact_prompt, create_prompt
+from voice_backend import COMPACT_MODEL, load_profile, read_json
 
 
 def prepare_audio(audio, sample_rate):
@@ -52,30 +53,30 @@ def run(request_path, check_only=False):
             )
         )
         return
-    torch.set_num_threads(6)
+    compact = profile.get("model_variant") == COMPACT_MODEL
+    torch.set_num_threads(4 if compact else 6)
     print("Loading the sole approved B voice backend", flush=True)
     model = load_qwen_weights(
         Qwen3TTSModel.from_pretrained,
         profile["model_dir"],
-        # 统一在 CPU 读取主模型和 tokenizer，再一起转至 CUDA 推理。
-        device_map="cpu",
+        device_map="cuda:0" if compact else "cpu",
         dtype=torch.bfloat16,
         attn_implementation="sdpa",
         local_files_only=True,
     )
-    device = torch.device("cuda:0")
-    model.model.to(device)
-    model.device = device
-    # 语音 tokenizer 是包装对象，不随主 nn.Module 自动搬移。
-    tokenizer = model.model.speech_tokenizer
-    tokenizer.model.to(device)
-    tokenizer.device = device
-    reference, reference_rate = sf.read(profile["reference_audio"], dtype="float32")
-    prompt = model.create_voice_clone_prompt(
-        ref_audio=(reference, reference_rate),
-        ref_text=profile["reference_text"],
-        x_vector_only_mode=False,
-    )
+    if compact:
+        prompt = compact_prompt(
+            model, profile, identity, Path(request["runtime"]["voice_profile"])
+        )
+    else:
+        device = torch.device("cuda:0")
+        model.model.to(device)
+        model.device = device
+        # 语音 tokenizer 是包装对象，不随主 nn.Module 自动搬移。
+        tokenizer = model.model.speech_tokenizer
+        tokenizer.model.to(device)
+        tokenizer.device = device
+        prompt = create_prompt(model, profile)
     settings = dict(profile["settings"])
     seed = settings.pop("seed")
     for job in request["jobs"]:

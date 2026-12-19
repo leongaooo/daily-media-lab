@@ -961,6 +961,28 @@
         "references/visual-director.md",
         "references/refinement-workflow.md"
       ]
+    },
+    {
+      "id": 146,
+      "name": "compact-b-voice-production-default",
+      "prompt": "接着做下一期 IDC 日更，使用已确认的轻量 B 声默认方案。",
+      "expected_output": "使用自配的 0.6B B 声模型及授权参考时，正式配音复用固定音色提示，按实际试听和实测 cue 冻结。已有的 1.7B 配置和冻结音频继续按原身份运行。公开测试使用静音夹具。",
+      "files": [
+        "references/local-runtime.md",
+        "scripts/voice_backend.py",
+        "scripts/qwen_synth.py"
+      ]
+    },
+    {
+      "id": 147,
+      "name": "idc-landscape-opening-title-in-first-frame",
+      "prompt": "做下一期 AIDC 日更。参考已认可的深蓝青白风格，把当天新闻的标题区放到横屏首帧。",
+      "expected_output": "选用新闻内首尾的 IDC／AIDC 新作，第 0 帧有栏目角标、新闻主副标题及保留的字幕安全区。审片、封存和编码核对实际消费的帧与首句衔接。固定包装基线可用相同构图作为正文首镜，按原基线交付。",
+      "files": [
+        "SKILL.md",
+        "references/daily-editorial-workflow.md",
+        "scripts/render_idc_opening_title.py"
+      ]
     }
   ],
   "scope_notice": "2026-11-20: explicit v1/v2 component cases remain compatibility checks. New narrative_version=1 Blender shots are independent of old object slots/counts. Historical maintenance prompts now also apply the current per-batch open-source sync question; prior batch approval is not perpetual approval. Candidate value architecture cases 96-102 are appended after canonical review. They cover value intent, work/audience evidence separation, static-frame limits, read-only evaluation, high-priority column recognition, no total score, and version scope. Cases 103–105 cover independent story worlds, actual stage/audio consumers, and approval-to-public-fixture boundaries. Cases 113–116 cover the Daily Media Lab next-phase editorial plan, human direction-board decisions, explicit review gating, and title/interaction delivery."

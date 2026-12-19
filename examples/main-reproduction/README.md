@@ -9,7 +9,7 @@
 | 路径 | 环境 | 回归证据 |
 | --- | --- | --- |
 | 静音画面与字幕 | Windows x64、Python 3.13、Node 22、Remotion 4.0.542、Blender 4.4.3 Cycles CPU、Google Chrome、FFprobe、固定 Noto Sans CJK SC | [Windows CI](../../.github/workflows/main-media-reproduction.yml)在每次推送 main 和 PR 实际从安装运行到 MP4，并解码检查音轨为静音。 |
-| 默认 B 版新配音 | Windows x64、独立 Qwen 环境、NVIDIA CUDA 12.6、固定 1.7B Base 模型、授权原版 B 参考、速度 1.15 | 维护者本机实测新合成。公开 CI 核对默认选择。配置见[声音安装指引](../../skills/news-to-video/references/public-voice.md)。 |
+| 默认 B 版新配音 | Windows x64、独立 Qwen 环境、NVIDIA CUDA 12.6、固定 0.6B 或 1.7B Base 模型、授权原版 B 参考、速度 1.15 | 维护者本机实测新合成。公开 CI 核对默认选择。配置见[声音安装指引](../../skills/news-to-video/references/public-voice.md)。 |
 | 制作契约 | Ubuntu CI、Python 3.13 | [Python tests](../../.github/workflows/python-tests.yml)验证编排、媒体身份、字幕、失败路径和 OPS 工具。 |
 | 其他 OS、字体、GPU、驱动与私人声音 | 各自核验 | 保持各设备的证据。跨环境时画素、字形、TTS 样本时长及 MP4 编码可能不同。 |
 

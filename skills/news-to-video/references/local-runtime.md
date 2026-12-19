@@ -30,7 +30,7 @@ See [installation](../../../docs/GETTING_STARTED.md) for the explicit public voi
 
 Blender 4.4.3 was tested locally with EEVEE on an RTX 3060 Ti. Use scripts/blender_render.py shots.json --blender <installed executable>; the executable path is configured by the caller. GPU and fresh installation on another machine remain unverified. Source, engine and worker identities must match; do not silently switch renderer.
 
-New synthesis uses the B voice with an authorized reference. See [B voice setup](public-voice.md). A frozen final vocal uses its original mono audio, hashes and measured cues. Keep reference audio, keys, weights, runtime files and private samples outside the repository.
+New synthesis uses the B voice with an authorized reference. Set up 0.6B Base for reusable local voice conditioning or retain an existing pinned 1.7B Base profile. See [B voice setup](public-voice.md). A frozen final vocal uses its original mono audio, hashes and measured cues. Keep reference audio, keys, weights, runtime files and private samples outside the repository.
 
 ## 作业空间治理
 

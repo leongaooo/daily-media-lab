@@ -8,7 +8,7 @@ import shutil
 import subprocess
 import uuid
 
-from voice_backend import file_hash, read_json, load_profile
+from voice_backend import COMPACT_MODEL, file_hash, load_profile, read_json
 
 
 def setup(args):
@@ -30,6 +30,10 @@ def setup(args):
         )
     if hashlib.sha256(text.encode()).hexdigest() != policy["reference_text_sha256"]:
         raise ValueError("Reference transcript is not the approved B transcript")
+    model_config = read_json(model / "config.json")
+    model_size = model_config.get("tts_model_size")
+    if model_config.get("tts_model_type") != "base" or model_size not in ("0b6", "1b7"):
+        raise ValueError("Use a pinned Qwen3-TTS 0.6B or 1.7B Base model")
     # 每次设置先创建独立候选；全部检查成功后才原子切换运行指针。
     # 错误输入或环境故障不能覆盖此前已可用的私有参考与运行配置。
     profile_dir = cache / "profiles/b-male-v1" / uuid.uuid4().hex
@@ -43,6 +47,8 @@ def setup(args):
         "reference_text": text,
         "settings": policy["settings"],
     }
+    if model_size == "0b6":
+        profile["model_variant"] = COMPACT_MODEL
     profile_path = profile_dir / "profile.json"
     profile_path.write_text(
         json.dumps(profile, ensure_ascii=False, indent=2), encoding="utf-8"

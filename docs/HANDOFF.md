@@ -10,6 +10,8 @@
 
 ## 当前焦点
 
+为授权 B 声设置 0.6B 模型见[运行配置](../skills/news-to-video/references/local-runtime.md)；采用新闻内首尾的项目使用[横屏首帧标题区](../skills/news-to-video/references/daily-editorial-workflow.md#横屏首帧标题区)。带声真机和编码首帧按[验证范围](progress/2026-12-19-compact-voice-opening-title.md)分别记录。
+
 运行目录迁移的可移植操作见 [运行与存储验证](progress/2026-12-19-portable-runtime.md)。继续使用现有配置优先级和 main 样例复现。
 
 下期 IDC 在分镜先定每镜的信息任务、证据、素材作用和承接。编码后在正式 MP4 上逐镜核对实际用到的素材、动作与口播字幕及镜头承接，按显示时间点记录缺口。B 版新配音先试听候选，再冻结同一份干声和 cue。听到句间换声时，可按同幕连续字幕生成同一 B 版的连读候选，核对字词与实测时间后再复听。[EXP-21 实施与验证范围](progress/2026-12-10-voice-continuity-and-demonstrations.md)

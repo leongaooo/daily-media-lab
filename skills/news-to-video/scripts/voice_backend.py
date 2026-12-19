@@ -13,6 +13,8 @@ import imageio_ffmpeg
 
 SKILL = Path(__file__).resolve().parent.parent
 VOICE_ID = "b-male-v1"
+COMPACT_MODEL = "0.6b"
+LEGACY_MODEL = "1.7b"
 DEFAULT_SPEED = 1.15
 TEMPO_VERSION = "ffmpeg-atempo-f32-v1"
 DENOISE_FILTER = "afftdn=nr=8:nf=-35:tn=0:gs=6"
@@ -76,9 +78,9 @@ def denoise_clip(path):
             raise ValueError(f"Invalid denoise output: {temporary}")
         hop = round(sample_rate * 0.02)
         frames = np.pad(original, (0, (-len(original)) % hop)).reshape(-1, hop)
-        active = np.repeat(
-            np.sqrt(np.mean(frames**2, axis=1)) > 10 ** (-36 / 20), hop
-        )[: len(original)]
+        active = np.repeat(np.sqrt(np.mean(frames**2, axis=1)) > 10 ** (-36 / 20), hop)[
+            : len(original)
+        ]
         gain = 1.0
         if active.any():
             before_rms = float(np.sqrt(np.mean(original[active] ** 2)))
@@ -195,22 +197,33 @@ def load_profile(runtime, verify_weights=True):
             "B voice generation settings changed from the approved profile"
         )
     model = Path(profile["model_dir"])
-    lock = read_json(SKILL / "assets/runtime-lock.json")
+    variant = profile.get("model_variant", LEGACY_MODEL)
+    if variant not in (LEGACY_MODEL, COMPACT_MODEL):
+        raise ValueError(f"Unsupported B voice model variant: {variant!r}")
+    compact = variant == COMPACT_MODEL
+    lock_name = "runtime-lock-0.6b.json" if compact else "runtime-lock.json"
+    lock = read_json(SKILL / "assets" / lock_name)
     hashes = {}
     for relative, expected in lock["files"].items():
         path = model / relative
         if not path.is_file():
             raise FileNotFoundError(path)
-        actual = file_hash(path) if verify_weights else expected
+        # 主进程先校验权重，子进程仍校验小文件以避免每批重复读取大权重。
+        actual = (
+            file_hash(path)
+            if verify_weights or path.suffix != ".safetensors"
+            else expected
+        )
         if actual != expected:
             raise ValueError(f"Pinned Qwen weight checksum mismatch: {relative}")
         hashes[relative] = actual
-    # 小配置同样影响推理；变更它们也不能命中旧音频缓存。
-    for path in sorted(model.rglob("*.json")):
-        if path.name != "download-provenance.json":
-            hashes[str(path.relative_to(model))] = file_hash(path)
-    for name in ("merges.txt", "vocab.json"):
-        hashes[name] = file_hash(model / name)
+    if not compact:
+        # 保持旧 profile 的原始音频缓存键，供显式回退与历史复现。
+        for path in sorted(model.rglob("*.json")):
+            if path.name != "download-provenance.json":
+                hashes[str(path.relative_to(model))] = file_hash(path)
+        for name in ("merges.txt", "vocab.json"):
+            hashes[name] = file_hash(model / name)
     identity = {
         "backend": "qwen-b-icl-v1",
         "voice_id": VOICE_ID,
@@ -220,6 +233,8 @@ def load_profile(runtime, verify_weights=True):
         "settings": policy["settings"],
         "postprocess": "boundary-trim-0.003-pad-0.12-0.20-peak-0.89-v1",
     }
+    if compact:
+        identity.update(model=lock["model"], model_revision=lock["revision"])
     return profile, identity
 
 

@@ -1,6 +1,7 @@
 """覆盖声音禁止回退、旧项目迁移、授权失败和音乐避让等可观察行为。"""
 
 from copy import deepcopy
+import hashlib
 import json
 from pathlib import Path
 from types import SimpleNamespace
@@ -13,6 +14,7 @@ import numpy as np
 import soundfile as sf
 
 from migrate_audio import migrate
+from qwen_prompt import prompt_cache_key
 from music_bed import (
     DEFAULT_MUSIC,
     duck_envelope,
@@ -26,6 +28,7 @@ from music_bed import (
 from voice_backend import (
     audio_key,
     denoise_clip,
+    file_hash,
     load_profile,
     make_voice,
     tempo_clip,
@@ -162,6 +165,79 @@ class VoicePolicyTests(unittest.TestCase):
         changed = deepcopy(identity)
         changed["settings"]["seed"] = 10
         self.assertNotEqual(first, audio_key("同一句口播", changed))
+
+    def test_compact_profile_pins_small_config_even_in_synthesis_subprocess(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            assets = root / "assets"
+            assets.mkdir()
+            model = root / "model"
+            model.mkdir()
+            reference = root / "reference.wav"
+            reference.write_bytes(b"approved voice fixture")
+            policy = {
+                "reference_sha256": file_hash(reference),
+                "reference_text_sha256": hashlib.sha256(b"x").hexdigest(),
+                "settings": {"seed": 2026},
+            }
+            (assets / "voice-policy.json").write_text(json.dumps(policy))
+            config = model / "config.json"
+            config.write_text('{"tts_model_size": "0b6"}')
+            weights = model / "model.safetensors"
+            weights.write_bytes(b"pinned compact fixture")
+            lock = {
+                "model": "Qwen/Qwen3-TTS-12Hz-0.6B-Base",
+                "revision": "fixture-revision",
+                "files": {path.name: file_hash(path) for path in (weights, config)},
+            }
+            (assets / "runtime-lock-0.6b.json").write_text(json.dumps(lock))
+            profile_path = root / "profile.json"
+            profile = {
+                "id": "b-male-v1",
+                "model_variant": "0.6b",
+                "model_dir": str(model),
+                "reference_audio": str(reference),
+                "reference_text": "x",
+                "settings": policy["settings"],
+            }
+            profile_path.write_text(json.dumps(profile))
+            runtime = {"voice_id": "b-male-v1", "voice_profile": str(profile_path)}
+            with patch("voice_backend.SKILL", root):
+                _, identity = load_profile(runtime)
+                self.assertEqual(identity["model_revision"], "fixture-revision")
+                self.assertEqual(identity["model_sha256"], lock["files"])
+                _, child_identity = load_profile(runtime, verify_weights=False)
+                self.assertEqual(child_identity, identity)
+                config.write_text("{}")
+                with self.assertRaisesRegex(
+                    ValueError, "checksum mismatch: config.json"
+                ):
+                    load_profile(runtime, verify_weights=False)
+
+    def test_fixed_prompt_is_independent_of_narration_sampling(self):
+        identity = {
+            "model": "compact-fixture",
+            "model_revision": "one",
+            "model_sha256": {"config.json": "one"},
+            "reference_sha256": "one",
+            "reference_text_sha256": "one",
+            "settings": {"seed": 2026},
+        }
+        with patch("qwen_prompt.version", return_value="fixed"):
+            original = prompt_cache_key(identity)
+            self.assertEqual(
+                original, prompt_cache_key({**identity, "settings": {"seed": 15}})
+            )
+            for field in (
+                "model_revision",
+                "reference_sha256",
+                "reference_text_sha256",
+            ):
+                self.assertNotEqual(
+                    original, prompt_cache_key({**identity, field: "two"})
+                )
+        with patch("qwen_prompt.version", return_value="updated"):
+            self.assertNotEqual(original, prompt_cache_key(identity))
 
     def test_migration_preserves_narration_visuals_and_explicit_silence(self):
         project = {
