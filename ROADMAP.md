@@ -175,5 +175,5 @@ REP-02与REP-02-01继续保持原状态；本机运行或隔离配置不等于�
 
 | ID | 任务 | 依赖 | 状态 | 验收 |
 | --- | --- | --- | --- | --- |
-| EXP-23 | 轻量 B 声与固定音色提示缓存 | OPS-PORTABLE-RUNTIME、EXP-21 | 待验证 | 正式入口与回归已接入。当前本机的实时合成验收及跨机器验证待完成。[实施与验证范围](docs/progress/2026-12-19-compact-voice-opening-title.md) |
-| EXP-24 | IDC／AIDC 横屏首帧标题区 | EXP-20、EXP-22 | 待验证 | 模板和独立首镜实际编码已检查。下一期正式使用及连续观看仍待核验。[实施与验证范围](docs/progress/2026-12-19-compact-voice-opening-title.md) |
+| EXP-23 | 轻量 B 声与固定音色提示缓存 | OPS-PORTABLE-RUNTIME、EXP-21 | 待验证 | 本机正式入口已完成单句冷、暖启动并启用默认。公开有声及独立新机器验证待完成。[实施与验证范围](docs/progress/2026-12-19-compact-voice-opening-title.md) |
+| EXP-24 | IDC／AIDC 横屏首帧标题区 | EXP-20、EXP-22 | 待验证 | 独立首镜已编码检查，居中样例已获维护者确认。下一期正式使用及连续观看待核验。[实施与验证范围](docs/progress/2026-12-19-compact-voice-opening-title.md) |

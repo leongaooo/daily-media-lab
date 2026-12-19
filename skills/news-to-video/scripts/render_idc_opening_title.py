@@ -10,7 +10,6 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 SIZE = (1920, 1080)
 CAPTION_TOP = 904
 PANEL = (128, 112, 1792, 842)
-TEXT_LEFT = 214
 TEXT_WIDTH = 1110
 
 
@@ -71,9 +70,10 @@ def draw_panel(image):
     traces = (
         ((1598, 177), (1728, 177), (1757, 206)),
         ((1535, 217), (1688, 217), (1723, 252), (1761, 252)),
-        ((1324, 258), (1418, 258), (1460, 300), (1626, 300), (1689, 363), (1760, 363)),
-        ((1264, 617), (1347, 617), (1383, 581), (1575, 581), (1638, 518), (1759, 518)),
-        ((1267, 663), (1395, 663), (1435, 703), (1560, 703), (1593, 670), (1761, 670)),
+        ((1488, 259), (1536, 259), (1580, 303), (1698, 303), (1757, 362)),
+        ((1521, 608), (1550, 608), (1583, 575), (1671, 575), (1728, 518), (1759, 518)),
+        ((250, 262), (331, 262), (366, 297), (420, 297)),
+        ((1492, 666), (1539, 666), (1574, 701), (1675, 701), (1705, 671), (1761, 671)),
         ((1349, 771), (1548, 771), (1576, 744), (1728, 744)),
         ((155, 748), (214, 748), (248, 782), (378, 782)),
         ((176, 798), (213, 798), (232, 817), (316, 817)),
@@ -90,13 +90,13 @@ def draw_panel(image):
     circuit = Image.new("RGBA", SIZE)
     circuit_ink = ImageDraw.Draw(circuit)
     for offset, extent in ((0, 74), (31, 57), (62, 42)):
-        origin = 1438 + offset
+        origin = 1585 + offset
         circuit_ink.line(
-            ((origin, 533), (origin, 473), (origin + extent, 399), (1696, 399)),
+            ((origin, 533), (origin, 473), (origin + extent, 399), (1754, 399)),
             fill=(80, 212, 231, 74 - offset // 2),
             width=3,
         )
-    circuit_ink.ellipse((1617, 394, 1627, 404), fill=(124, 224, 242, 138))
+    circuit_ink.ellipse((1728, 394, 1738, 404), fill=(124, 224, 242, 138))
     image.paste(circuit, (0, 0), circuit)
 
 
@@ -117,7 +117,7 @@ def fitted_font(value, path, largest, smallest, width):
     raise ValueError(f"Opening copy is too wide at the minimum readable size: {value}")
 
 
-def draw_headline(image, value, font_path):
+def headline_art(value, font_path):
     face = fitted_font(value, font_path, 162, 108, TEXT_WIDTH - 48)
     x_min, y_min, x_max, y_max = face.getbbox(value, stroke_width=2)
     width = x_max - x_min + 8
@@ -138,13 +138,8 @@ def draw_headline(image, value, font_path):
         (1, lean, -height * lean, 0, 1, 0),
         Image.Resampling.BICUBIC,
     )
-    top = 383 - height // 2
-    image.paste((8, 55, 75), (TEXT_LEFT + 5, top + 11), letter_mask)
-    image.paste(
-        (11, 98, 119),
-        (TEXT_LEFT + 2, top + 4),
-        letter_mask.filter(ImageFilter.GaussianBlur(6)),
-    )
+    letter_mask = letter_mask.crop(letter_mask.getbbox())
+    height = letter_mask.height
     top_color, mid_color, bottom_color = (
         (246, 254, 255),
         (175, 247, 255),
@@ -163,7 +158,7 @@ def draw_headline(image, value, font_path):
             for start, end in zip(start_color, end_color)
         )
         gradient_ink.line((0, y, gradient.width - 1, y), fill=color)
-    image.paste(gradient, (TEXT_LEFT, top), letter_mask)
+    return letter_mask, gradient
 
 
 def render(title, subtitle, label, font_path, bold_font_path):
@@ -171,31 +166,100 @@ def render(title, subtitle, label, font_path, bold_font_path):
     draw_panel(image)
     draw = ImageDraw.Draw(image)
     badge_font = fitted_font(label, bold_font_path, 34, 30, 256)
-    badge_right = 282 + round(badge_font.getlength(label))
+    subtitle_font = fitted_font(subtitle, font_path, 59, 43, TEXT_WIDTH)
+    subtitle_left, subtitle_top, subtitle_right, subtitle_bottom = (
+        subtitle_font.getbbox(subtitle)
+    )
+    subtitle_mask = Image.new(
+        "L", (subtitle_right - subtitle_left, subtitle_bottom - subtitle_top)
+    )
+    ImageDraw.Draw(subtitle_mask).text(
+        (-subtitle_left, -subtitle_top), subtitle, font=subtitle_font, fill=255
+    )
+    subtitle_mask = subtitle_mask.crop(subtitle_mask.getbbox())
+    letter_mask, gradient = headline_art(title, bold_font_path)
+
+    # Center the visible badge, title and subtitle as a group. Measure actual
+    # glyph bounds so punctuation and different fonts cannot shift the balance.
+    center_x, center_y = (dimension // 2 for dimension in SIZE)
+    badge_height = 58
+    badge_gap = 42
+    headline_gap = 48
+    divider_height = 4
+    subtitle_gap = 32
+    subtitle_height = subtitle_mask.height
+    group_height = (
+        badge_height
+        + badge_gap
+        + letter_mask.height
+        + headline_gap
+        + divider_height
+        + subtitle_gap
+        + subtitle_height
+    )
+    badge_top = center_y - group_height // 2
+    badge_width = 68 + round(badge_font.getlength(label))
+    badge_left = center_x - badge_width // 2
     draw.rounded_rectangle(
-        (TEXT_LEFT, 188, badge_right, 246),
+        (badge_left, badge_top, badge_left + badge_width, badge_top + badge_height),
         radius=13,
         fill=(13, 34, 53),
         outline=(43, 101, 127),
         width=2,
     )
     draw.line(
-        ((234, 224), (243, 215), (250, 217), (259, 207)),
+        tuple(
+            (badge_left + x, badge_top + y)
+            for x, y in ((20, 36), (29, 27), (36, 29), (45, 19))
+        ),
         fill=(107, 229, 244),
         width=3,
     )
-    draw.ellipse((256, 204, 262, 210), fill=(159, 245, 255))
-    draw.text((269, 217), label, font=badge_font, fill=(219, 244, 249), anchor="lm")
-
-    draw_headline(image, title, bold_font_path)
-    draw.line((TEXT_LEFT + 3, 527, TEXT_LEFT + 98, 527), fill=(101, 227, 247), width=4)
-    draw.line((TEXT_LEFT + 109, 527, TEXT_LEFT + 302, 527), fill=(33, 75, 96), width=2)
+    draw.ellipse(
+        (badge_left + 42, badge_top + 16, badge_left + 48, badge_top + 22),
+        fill=(159, 245, 255),
+    )
     draw.text(
-        (TEXT_LEFT + 1, 586),
-        subtitle,
-        font=fitted_font(subtitle, font_path, 59, 43, TEXT_WIDTH),
-        fill=(227, 246, 253),
+        (badge_left + 55, badge_top + badge_height // 2),
+        label,
+        font=badge_font,
+        fill=(219, 244, 249),
         anchor="lm",
+    )
+
+    headline_x = center_x - letter_mask.width // 2
+    headline_y = badge_top + badge_height + badge_gap
+    image.paste((8, 55, 75), (headline_x + 5, headline_y + 11), letter_mask)
+    glow_padding = 16
+    glow_mask = Image.new(
+        "L",
+        (letter_mask.width + 2 * glow_padding, letter_mask.height + 2 * glow_padding),
+    )
+    glow_mask.paste(letter_mask, (glow_padding, glow_padding))
+    image.paste(
+        (11, 98, 119),
+        (headline_x + 2 - glow_padding, headline_y + 4 - glow_padding),
+        glow_mask.filter(ImageFilter.GaussianBlur(6)),
+    )
+    image.paste(gradient, (headline_x, headline_y), letter_mask)
+
+    divider_top = headline_y + letter_mask.height + headline_gap
+    draw.line(
+        (center_x - 118, divider_top + 1, center_x + 118, divider_top + 1),
+        fill=(33, 75, 96),
+        width=2,
+    )
+    draw.rectangle(
+        (center_x - 44, divider_top, center_x + 44, divider_top + divider_height - 1),
+        fill=(101, 227, 247),
+    )
+    image.paste(
+        (227, 246, 253),
+        (
+            center_x - subtitle_mask.width // 2,
+            divider_top + divider_height + subtitle_gap,
+        ),
+        subtitle_mask,
     )
 
     # Reserve the project's subtitle lane for the first spoken cue.

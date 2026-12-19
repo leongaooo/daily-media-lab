@@ -977,7 +977,7 @@
       "id": 147,
       "name": "idc-landscape-opening-title-in-first-frame",
       "prompt": "做下一期 AIDC 日更。参考已认可的深蓝青白风格，把当天新闻的标题区放到横屏首帧。",
-      "expected_output": "选用新闻内首尾的 IDC／AIDC 新作，第 0 帧有栏目角标、新闻主副标题及保留的字幕安全区。审片、封存和编码核对实际消费的帧与首句衔接。固定包装基线可用相同构图作为正文首镜，按原基线交付。",
+      "expected_output": "选用新闻内首尾的 IDC／AIDC 新作，第 0 帧有水平、垂直居中的栏目角标和新闻主副标题组合，保留字幕安全区。审片、封存和编码核对实际消费的帧与首句衔接。固定包装基线可用相同构图作为正文首镜，按原基线交付。",
       "files": [
         "SKILL.md",
         "references/daily-editorial-workflow.md",
