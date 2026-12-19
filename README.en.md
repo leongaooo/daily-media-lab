@@ -16,6 +16,8 @@ If you want to make regular content for your project, team, or community, you ar
 
 ## See the work
 
+**December 19, 2026 · Local runtime relocation.** The cross-volume guide covers Windows entry points, protected file identities, cleanup scope, and an actual encoding check. [Milestone record](docs/progress/2026-12-19-portable-runtime.md)
+
 ### Key-scene review · December 17, 2026
 
 The review page starts paused and provides elapsed time, scrubbing, and scene jumps. Download the [HTML template](skills/news-to-video/assets/key-scene-review.html) and open it in a browser to see the synthetic example.
