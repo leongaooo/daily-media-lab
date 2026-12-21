@@ -1,5 +1,7 @@
 # Daily Media Lab
 
+[Narration transitions](docs/progress/2026-12-21-voice-joins.md) · Starting December 22, 2026 (Beijing time), new episodes use speech boundaries to time pauses. Frozen recordings stay unchanged.
+
 [Script review and shot continuity](docs/progress/2026-12-21-editorial-beats.md) · Check claims and repetition, plan shots around what viewers learn, and trace revised claims to affected shots.
 
 **Turn worthwhile technical work into everyday stories people can watch, hear, and verify.**

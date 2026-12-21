@@ -14,6 +14,7 @@ import sys
 
 import idc_bookends
 
+from cross_day_storage import beijing_day
 from episode import atomic_json, file_identity, read_json, verify_identity
 from media_storage import (
     job_guard,
@@ -31,6 +32,17 @@ from production_contract import (
 
 RUNTIME = Path.home() / ".cache/news-to-video/runtime.json"
 PRODUCTION_TRACK = "main"
+SMOOTH_FROM = date(2026, 12, 22)
+SMOOTH_JOIN = "smooth-v1"
+
+
+def new_voice_join(mode, editorial):
+    """Both the production day and the locked issue must reach the rollout date."""
+    if mode != "new" or beijing_day() < SMOOTH_FROM:
+        return None
+    if date.fromisoformat(editorial.plan["publish_date"]) >= SMOOTH_FROM:
+        return SMOOTH_JOIN
+    return None
 
 
 def locked_script(editorial, project):
@@ -68,6 +80,7 @@ def freeze_narration(
     *,
     voice_review=None,
     reviewed_groups=(),
+    voice_join=None,
 ):
     """Synthesize dry narration and measure cues for the formal production pass.
 
@@ -99,15 +112,35 @@ def freeze_narration(
             for scene in narration["scenes"]
         ],
     }
+    # Confirmation binds the exact audition, even when it predates the rollout.
+    if voice_review is not None:
+        voice_review = Path(voice_review).resolve()
+        candidate = voice_review.parent
+        if candidate.parent != audio.resolve() or not re.fullmatch(
+            r"candidate(?:-[0-9a-f]{16})?", candidate.name
+        ):
+            raise ValueError(
+                "Voice review must be in the prepared job candidate directory"
+            )
+        manifest = read_json(candidate / "narration.json")
+        voice_join = manifest["processing_identity"].get("voice_join")
+    if voice_join is not None:
+        if voice_join != SMOOTH_JOIN:
+            raise ValueError("Unsupported voice join policy")
+        content["voice_join"] = voice_join
     content_sha256 = hashlib.sha256(
         json.dumps(content, ensure_ascii=False, sort_keys=True).encode("utf-8")
     ).hexdigest()
     if voice_review is None:
         group_ids = [file_identity(path) for path in reviewed_groups]
+        # Preserve legacy directory names and never overwrite an earlier audition.
+        key = (
+            {"voice_join": voice_join, "groups": group_ids} if voice_join else group_ids
+        )
         locator = hashlib.sha256(
-            json.dumps(group_ids, sort_keys=True).encode("utf-8")
+            json.dumps(key, sort_keys=True).encode("utf-8")
         ).hexdigest()[:16]
-        candidate = audio / (f"candidate-{locator}" if group_ids else "candidate")
+        candidate = audio / (f"candidate-{locator}" if key else "candidate")
         cache = audio / "cache"
         cache.mkdir(parents=True, exist_ok=True)
         candidate.mkdir(exist_ok=True)
@@ -132,7 +165,10 @@ def freeze_narration(
                 candidate,
                 24,
                 reviewed_groups,
+                bool(voice_join),
             )
+            if voice_join:
+                processing = {**processing, "voice_join": voice_join}
             atomic_json(candidate_cues, cues)
             atomic_json(review_path, pending_review(candidate_wave, candidate_cues))
             atomic_json(
@@ -152,13 +188,6 @@ def freeze_narration(
         }
     if reviewed_groups:
         raise ValueError("Prepare a new audition before confirming replacement groups")
-    voice_review = Path(voice_review).resolve()
-    candidate = voice_review.parent
-    if candidate.parent != audio.resolve() or not re.fullmatch(
-        r"candidate(?:-[0-9a-f]{16})?", candidate.name
-    ):
-        raise ValueError("Voice review must be in the prepared job candidate directory")
-    manifest = read_json(candidate / "narration.json")
     if manifest["content_sha256"] != content_sha256:
         raise ValueError("Voice review belongs to a different locked script")
     candidate_wave = candidate / "voice.wav"
@@ -522,6 +551,7 @@ def main():
                             args.runtime,
                             voice_review=args.voice_review,
                             reviewed_groups=args.voice_group_review,
+                            voice_join=new_voice_join(args.mode, editorial),
                         )
             else:
                 if args.output is None:

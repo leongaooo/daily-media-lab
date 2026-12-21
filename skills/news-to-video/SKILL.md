@@ -70,6 +70,7 @@ description: 将资讯、产品资料、研究稿或已有确认稿制作成中�
    距离、方向和场内属性按[路线证据](references/visual-director.md#路线关系与证据归属)归属，动作与显示字幕按冻结原声词点和语序安排。SVG 叠加 Blender 时，使用[混合分镜渲染](references/mixed-shot-render.md)验证 PNG 透明区、原始底图像素和预期变化窗口，再做[编码后双版复验](references/refinement-workflow.md#同画面对照)。
 
 4. **声音冻结。** 新配音使用 B 版男声，默认 1.15 倍且保留音高。授权参考在仓库外配置，见[声音配置](references/public-voice.md)。声音身份参与缓存。已有最终干声按 [Blender交接](references/blender-handoff.md) 接入，核对哈希、样本和 cue，按原速合成。
+   自北京时间 2026-12-22 起，新一期 B 声按实际起音与收音整理句间停顿，平滑衰减弱声。保留历史候选和冻结原声。 详见[句间衔接](references/audio-production.md#新配音的句间衔接d-版)。
    新配音先产出可试听的干声与 cue 候选。制作侧原速听整条干声并核对可疑句，按需生成同一 B 声的局部连读版。核实文字、音色和实测 cue 后才采纳，替换后听整条候选，再用实际试听记录冻结原字节。详见 [B 声连续性试听与冻结](references/audio-production.md#b-声连续性试听与冻结)。
 5. **镜头制作与合成。** 机制、安装、互联和路径变化可按[对象状态叙事](references/object-state-production.md)选择原创2D／React SVG可执行舞台，沿用正式合成与字幕轨。需要空间、材质或摄影信息时使用Blender。main 以 narrative_version=1 和 narrative_manifest 登记二维、三维及混合镜头。正式 IDC 制作按[视觉精修校验](references/production-baseline.md#视觉精修校验)绑定实际看片的源资产和封存帧。该路径使用独立镜头清单，不套用旧object_stage对象数、1—8镜头或舞台槽；从 [Blender交接](references/blender-handoff.md) 的最小可执行格式开始，保留.blend、依赖、母版序列、代理与缓存身份。全局24fps整数区间[start,end)，局部Blender从1起；共享绝对边界只帧化一次。1920×1080原比例主视觉，关键内容在y904上方，公共字幕轨y904—1080独立覆盖；完整镜头层不自动减亮、套渐变、改色或追加CSS运镜。PNG母版显示变换只应用一次，位深／色彩／SDR转换以实际往返检查为准。
 6. **声音设计。** 从联合预演开始决定音乐／环境音／音效的进入、退出和留白，与摄影、图形共享事件及帧源；落实到实际声轨，不以文字计划或随机选曲代替设计。可用核验免费成品池，以relative_db=-19、duck_db=2作为初始参考；原速、按实际人声能量平滑避让，逐段检查口播清晰。环境音／音效保留来源与身份，不每次动作加音、不冒充现场。图形、声音与三维分别缓存；相机变化须同步重导投影并复查版面，主动绑定节拍的声画改动须联合复审。

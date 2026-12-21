@@ -1004,6 +1004,37 @@
       "prompt": "只查影响。C2 原写已出货，新证据仅说明进入测试。P2 引用 C2，S1 标题和 S4 箱装发货镜头都在用，S3 为另一型号，口播已冻结。",
       "expected_output": "从 C2 追到 P2、对应节拍、S1、S4、标注和相邻承接，指出发货暗示风险。隔离 S3，核对冻结口播及字幕，说明若时长变化的下游影响。不得覆盖锁稿或直接重做。",
       "files": ["SKILL.md", "references/visual-director.md"]
+    },
+    {
+      "id": 151,
+      "name": "voice-join-date-boundary",
+      "prompt": "跨北京时间 2026 年 12 月 22 日零点，分别为前一天和当天锁定的节目生成新配音，并继续确认旧试听稿。",
+      "expected_output": "仅制作日和计划日期都达到门槛的新作使用 smooth-v1。跨日确认沿用原候选与原时码，不混用缓存。",
+      "files": [
+        "scripts/production.py",
+        "references/audio-production.md"
+      ]
+    },
+    {
+      "id": 152,
+      "name": "voice-join-speech-boundaries",
+      "prompt": "多处句间有弱声和长停顿，下一句有慢起音或擦音，中间有已标定的连读段。",
+      "expected_output": "按实际语音边界整理句间弱声和停顿，保护起音、尾字、连读组内部和末帧，更新实测 cue。原速复听，不能以电平或转写替代听感。",
+      "files": [
+        "scripts/voice_join.py",
+        "scripts/render.py",
+        "references/audio-production.md"
+      ]
+    },
+    {
+      "id": 153,
+      "name": "voice-join-protect-frozen",
+      "prompt": "仅调整已经冻结的旁白对应画面，在新规则生效后重新合成。",
+      "expected_output": "冻结原声与对应 cue 原样复用，不重拼、变速或降噪。",
+      "files": [
+        "scripts/render.py",
+        "references/audio-production.md"
+      ]
     }
   ],
   "scope_notice": "2026-11-20: explicit v1/v2 component cases remain compatibility checks. New narrative_version=1 Blender shots are independent of old object slots/counts. Historical maintenance prompts now also apply the current per-batch open-source sync question; prior batch approval is not perpetual approval. Candidate value architecture cases 96-102 are appended after canonical review. They cover value intent, work/audience evidence separation, static-frame limits, read-only evaluation, high-priority column recognition, no total score, and version scope. Cases 103–105 cover independent story worlds, actual stage/audio consumers, and approval-to-public-fixture boundaries. Cases 113–116 cover the Daily Media Lab next-phase editorial plan, human direction-board decisions, explicit review gating, and title/interaction delivery."

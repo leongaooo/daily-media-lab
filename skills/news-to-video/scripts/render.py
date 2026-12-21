@@ -191,35 +191,54 @@ def stamp(seconds):
     )
 
 
-def timeline(items, target, fps):
+def normalized_clip(audio, sr, peak):
+    """Keep the same gain and edge treatment for both candidate timelines."""
+    clip = audio.copy()
+    clip -= np.mean(clip)
+    clip *= 0.78 / max(peak, 0.001)
+    ramp = min(round(0.006 * sr), len(clip) // 2)
+    if ramp:
+        clip[:ramp] *= np.linspace(0, 1, ramp)
+        clip[-ramp:] *= np.linspace(1, 0, ramp)
+    return clip
+
+
+def timeline(items, target, fps, *, smooth_join=False):
     sr = items[0]["sr"]
-    speech = sum(len(i["audio"]) for i in items) / sr
-    required = speech + 0.08 * (len(items) - 1) + 0.2
-    duration = math.ceil((target if target is not None else required) * fps) / fps
-    if required > duration:
-        raise ValueError(
-            f"Voice needs at least {required:.2f}s; target is {duration:.2f}s. Shorten script or extend duration; speech was not clipped."
+    peak = max(np.max(abs(i["audio"])) for i in items)
+    clips = [normalized_clip(item["audio"], sr, peak) for item in items]
+    if smooth_join:
+        from voice_join import smooth_clips
+
+        if target is not None:
+            raise ValueError("Smooth voice candidates need measured duration")
+        clips, starts, total = smooth_clips(items, clips)
+        duration = total / sr
+    else:
+        speech = sum(map(len, clips)) / sr
+        required = speech + 0.08 * (len(items) - 1) + 0.2
+        duration = math.ceil((target if target is not None else required) * fps) / fps
+        if required > duration:
+            raise ValueError(
+                f"Voice needs at least {required:.2f}s; target is {duration:.2f}s. Shorten script or extend duration; speech was not clipped."
+            )
+        gap = (
+            (duration - speech - 0.2) / max(1, len(items) - 1) if len(items) > 1 else 0
         )
-    gap = (duration - speech - 0.2) / max(1, len(items) - 1) if len(items) > 1 else 0
+        cursor = 0.1
+        starts = []
+        for clip in clips:
+            starts.append(cursor)
+            cursor += len(clip) / sr + gap
     voice = np.zeros(round(duration * sr))
     gate = np.zeros_like(voice)
     cues = []
-    cursor = 0.1
-    peak = max(np.max(abs(i["audio"])) for i in items)
-    for item in items:
-        a = item["audio"].copy()
-        a -= np.mean(a)
-        a *= 0.78 / max(peak, 0.001)
-        ramp = min(round(0.006 * sr), len(a) // 2)
-        if ramp:
-            a[:ramp] *= np.linspace(0, 1, ramp)
-            a[-ramp:] *= np.linspace(1, 0, ramp)
+    for item, clip, cursor in zip(items, clips, starts, strict=True):
         start = round(cursor * sr)
-        voice[start : start + len(a)] += a
+        stop = start + len(clip)
+        voice[start:stop] += clip
         gate[
-            max(0, start - round(0.1 * sr)) : min(
-                len(gate), start + len(a) + round(0.15 * sr)
-            )
+            max(0, start - round(0.1 * sr)) : min(len(gate), stop + round(0.15 * sr))
         ] = 1
         if "group_cues" in item:
             # 一次连读作为整段波形放入时间线，字幕节点之间保留自然停顿。
@@ -238,10 +257,9 @@ def timeline(items, target, fps):
                     scene=item["scene"],
                     text=item["text"],
                     start=cursor,
-                    speech_end=(start + len(a)) / sr,
+                    speech_end=stop / sr,
                 )
             )
-        cursor += len(a) / sr + gap
     cues[0]["start"] = 0
     for i, cue in enumerate(cues):
         cue["end"] = cues[i + 1]["start"] if i + 1 < len(cues) else duration
@@ -421,7 +439,9 @@ def production_plan(project, cues, payload, output):
     (output / "production-plan.md").write_text("\n".join(lines), encoding="utf-8")
 
 
-def prepare_narration(project, runtime, cache, base, output, fps, reviewed_groups=()):
+def prepare_narration(
+    project, runtime, cache, base, output, fps, reviewed_groups=(), smooth_join=False
+):
     """唯一人声分流边界；最终音频不触碰合成、处理及分段时间线。"""
     if external_mode(project):
         duration, voice, gate, cues, sample_rate, models, original_voice = load_final(
@@ -435,13 +455,19 @@ def prepare_narration(project, runtime, cache, base, output, fps, reviewed_group
             items, models = make_voice(project, runtime, cache, reviewed_groups)
         else:
             items, models = make_voice(project, runtime, cache)
-        duration, voice, gate, cues = timeline(items, project.get("duration"), fps)
+        duration, voice, gate, cues = timeline(
+            items, project.get("duration"), fps, smooth_join=smooth_join
+        )
         sample_rate = items[0]["sr"]
         for cue in cues:
             cue["start_frame"] = frame_at(cue["start"])
             cue["end_frame"] = frame_at(cue["end"])
-            if reviewed_groups and cue["end_frame"] <= cue["start_frame"]:
+            if (reviewed_groups or smooth_join) and cue["end_frame"] <= cue[
+                "start_frame"
+            ]:
                 raise ValueError("Measured narration cue has no display frames")
+        if smooth_join:
+            cues[-1]["end_frame"] = (len(voice) * fps + sample_rate - 1) // sample_rate
         sf.write(output / "voice.wav", voice, sample_rate, subtype="PCM_16")
     return duration, voice, gate, cues, sample_rate, models
 
