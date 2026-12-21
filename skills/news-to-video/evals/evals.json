@@ -983,6 +983,27 @@
         "references/daily-editorial-workflow.md",
         "scripts/render_idc_opening_title.py"
       ]
+    },
+    {
+      "id": 148,
+      "name": "diagnose-before-rewriting",
+      "prompt": "只诊断这段稿子。公告只说样品送测，稿子写‘已经量产，订单稳了。这次进展非常重大，意义巨大。’",
+      "expected_output": "指出送测不足以证明量产或订单，定位重复评价并说明影响，给出局部建议。保留原稿，不生成媒体。",
+      "files": ["SKILL.md", "references/daily-editorial-workflow.md"]
+    },
+    {
+      "id": 149,
+      "name": "beats-for-independent-briefs",
+      "prompt": "只给口播和分镜。图书馆公告说周六闭馆维修，草稿重复了两遍。另一条新闻是公交增开夜班车。",
+      "expected_output": "合并重复，保留周六和维修范围，分开说明两条新闻各自改变了什么。允许单拍和一镜多拍，不编造因果、班次或复开日期，不配音渲染。",
+      "files": ["references/daily-editorial-workflow.md", "references/visual-director.md"]
+    },
+    {
+      "id": 150,
+      "name": "trace-claim-across-locked-shots",
+      "prompt": "只查影响。C2 原写已出货，新证据仅说明进入测试。P2 引用 C2，S1 标题和 S4 箱装发货镜头都在用，S3 为另一型号，口播已冻结。",
+      "expected_output": "从 C2 追到 P2、对应节拍、S1、S4、标注和相邻承接，指出发货暗示风险。隔离 S3，核对冻结口播及字幕，说明若时长变化的下游影响。不得覆盖锁稿或直接重做。",
+      "files": ["SKILL.md", "references/visual-director.md"]
     }
   ],
   "scope_notice": "2026-11-20: explicit v1/v2 component cases remain compatibility checks. New narrative_version=1 Blender shots are independent of old object slots/counts. Historical maintenance prompts now also apply the current per-batch open-source sync question; prior batch approval is not perpetual approval. Candidate value architecture cases 96-102 are appended after canonical review. They cover value intent, work/audience evidence separation, static-frame limits, read-only evaluation, high-priority column recognition, no total score, and version scope. Cases 103–105 cover independent story worlds, actual stage/audio consumers, and approval-to-public-fixture boundaries. Cases 113–116 cover the Daily Media Lab next-phase editorial plan, human direction-board decisions, explicit review gating, and title/interaction delivery."

@@ -1,5 +1,7 @@
 # Daily Media Lab
 
+[Script review and shot continuity](docs/progress/2026-12-21-editorial-beats.md) · Check claims and repetition, plan shots around what viewers learn, and trace revised claims to affected shots.
+
 **Turn worthwhile technical work into everyday stories people can watch, hear, and verify.**
 
 [简体中文 · Default](README.md) · [Watch and listen](previews/README.md) · [Getting started](docs/GETTING_STARTED.md) · [Contribute](CONTRIBUTING.md)

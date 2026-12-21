@@ -1,5 +1,7 @@
 # 当前交接
 
+新稿按[编剧首审与分镜连续性](progress/2026-12-21-editorial-beats.md)准备关键幕。下一期观察删改后有无遗留标注及误导画面。
+
 关键幕送审默认使用[审片器模板](../skills/news-to-video/assets/key-scene-review.html)。使用当期真实粗动态替换合成示意，复验播放状态、进度与分幕跳转。
 
 日更基线 `2026.12.08-1` 已启用 motion-showreel。真实非 IDC 节目的整期复验仍待有效母版。[迁移记录](progress/2026-12-08-motion-showreel-candidate.md)
