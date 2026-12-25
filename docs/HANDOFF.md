@@ -1,5 +1,7 @@
 # 当前交接
 
+北京时间 2026-12-26 起，常规双地域数据中心日更经节目清单渲染[深色双行首帧](../skills/news-to-video/references/daily-editorial-workflow.md#横屏首帧标题区)，首期按带声预演与正式 MP4 检查首句字幕承接。
+
 北京时间 2026-12-26 起，常规数据中心日更先按[国内外选题规则](../skills/news-to-video/references/daily-editorial-workflow.md#idcaidc-常规日更地域覆盖)采编和锁稿。首次真实双地域节目制作及发布后的观众表现待观察。
 
 新配音按[句间衔接规则](progress/2026-12-21-voice-joins.md)核对跨日恢复，使用生成命令返回的试听路径。下一期原速检查句尾、擦音和慢起音。

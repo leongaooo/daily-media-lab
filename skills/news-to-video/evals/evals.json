@@ -1057,6 +1057,17 @@
         "scripts/test_episode.py",
         "references/daily-editorial-workflow.md"
       ]
+    },
+    {
+      "id": 156,
+      "name": "idc-dual-region-dark-opening",
+      "prompt": "分别用北京节目日期 2026-12-25 和 26 日建立 IDC 节目。新期国内液冷、国外园区题各给一个事实标题，另外试缺一侧、超长标题和明确单题。",
+      "expected_output": "26 日常规双地域节目生成 1920×1080 深色双行首帧。国内在上、国外在下，同栏地域和标题清楚，示意图在右侧独立区域，字幕区留空。缺项或单行超宽报告具体问题。旧期、确认稿和明确单题仍走原首帧。缩至 326 px 核对后，真实新作在审片与正式编码帧复核。",
+      "files": [
+        "scripts/render_idc_opening_title.py",
+        "scripts/idc_dual_region_opening.py",
+        "scripts/test_idc_opening_title.py"
+      ]
     }
   ],
   "scope_notice": "2026-11-20: explicit v1/v2 component cases remain compatibility checks. New narrative_version=1 Blender shots are independent of old object slots/counts. Historical maintenance prompts now also apply the current per-batch open-source sync question; prior batch approval is not perpetual approval. Candidate value architecture cases 96-102 are appended after canonical review. They cover value intent, work/audience evidence separation, static-frame limits, read-only evaluation, high-priority column recognition, no total score, and version scope. Cases 103–105 cover independent story worlds, actual stage/audio consumers, and approval-to-public-fixture boundaries. Cases 113–116 cover the Daily Media Lab next-phase editorial plan, human direction-board decisions, explicit review gating, and title/interaction delivery."

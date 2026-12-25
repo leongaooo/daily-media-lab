@@ -1,5 +1,7 @@
 # Roadmap · 唯一任务状态表
 
+- EDIT-156（2026-12-25，维护者与 Codex）已完成[深色双行首帧及节目日期切换](docs/progress/2026-12-25-idc-dual-region-opening.md)。首期正式 MP4 的首句、字幕与标题衔接待验证。
+
 - EDIT-154（2026-12-25，维护者与 Codex）已完成[常规日更国内外组稿、建清单及锁稿验收](docs/progress/2026-12-25-idc-daily-regional-coverage.md)。首期真实双地域制作与观众指标待验证。
 
 - AUDIO-151（2026-12-21，维护者与 Codex）已完成。[句间弱声处理与日期切换](docs/progress/2026-12-21-voice-joins.md)。

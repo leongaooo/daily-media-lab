@@ -12,7 +12,7 @@ main 是日更与升级的唯一主线。`scripts/production.py` 负责新一期
 4. 冻结后按实测 cue 校准镜头、动作、字幕和尾音。由技能完成带声技术预演和声画自验，登记[日更成片回执](editorial-handoff.md#日更成片回执)，并按实测帧区间及证据封存用于正式合成的 `narrative_manifest`。
 5. 运行 `production.py new --episode EPISODE --project PROJECT --output OUTPUT --runtime RUNTIME`。入口复核锁稿、证据、基线的声音和短字幕条件，验证母版和完整解码，写出 MP4、SRT 及 production-receipt.json。下次新一期运行时重新读取已启用基线，节目和项目无需指定版本。
 
-IDC 日更在步骤 1 标明片头进入正文、正文进入尾幕的视觉锚点和首条引导字幕，在步骤 4 用实测 cue 检查两处声画连续性，在步骤 5 复查编码片。创作与验收按[栏目衔接](daily-editorial-workflow.md#栏目片头正文与尾幕的衔接)执行。
+常规双地域新一期从 2026-12-26 起，在既有[首帧入口](daily-editorial-workflow.md#横屏首帧标题区)按节目日期选深色双行版。IDC 日更在步骤 1 标明片头进入正文、正文进入尾幕的视觉锚点和首条引导字幕，在步骤 4 用实测 cue 检查两处声画连续性，在步骤 5 复查编码片。创作与验收按[栏目衔接](daily-editorial-workflow.md#栏目片头正文与尾幕的衔接)执行。
 
 ## main 升级复验
 

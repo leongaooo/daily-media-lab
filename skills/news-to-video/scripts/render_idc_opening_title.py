@@ -267,11 +267,58 @@ def render(title, subtitle, label, font_path, bold_font_path):
     return image
 
 
+def render_opening(args):
+    dual_fields = (args.domestic_title, args.international_title)
+    art_fields = (args.domestic_art, args.international_art)
+    use_dual = False
+    if args.episode:
+        from daily_editorial import requires_idc_dual_region
+        from production_contract import read_editorial
+
+        editorial = read_editorial(args.episode)
+        use_dual = (
+            editorial.episode.get("acceptance_contract") == "daily-v1"
+            and not editorial.episode.get("confirmed_script")
+            and any(item["domain"] == "idc" for item in editorial.packages)
+            and requires_idc_dual_region(editorial.plan)
+        )
+    if use_dual:
+        from idc_dual_region_opening import render as render_dual_region
+
+        if not all(dual_fields) or args.title or args.subtitle:
+            raise ValueError("常规数据中心日更双行首帧需要国内与国外标题")
+        brand = args.label or "AIDC"
+        if brand not in {"AIDC", "IDC"}:
+            raise ValueError("双行首帧的栏目角标须为 AIDC 或 IDC")
+        return render_dual_region(
+            *dual_fields,
+            args.font,
+            args.bold_font,
+            brand=brand,
+            domestic_art=args.domestic_art or "grid",
+            international_art=args.international_art or "grid",
+        )
+    if any(dual_fields + art_fields):
+        raise ValueError("双行首帧需要生效日及之后的常规 IDC／AIDC 节目清单")
+    if not args.title or not args.subtitle:
+        raise ValueError("单题首帧需要 --title 和 --subtitle")
+    return render(
+        args.title, args.subtitle, args.label or "IDC 资讯", args.font, args.bold_font
+    )
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--title", required=True, type=one_line)
-    parser.add_argument("--subtitle", required=True, type=one_line)
-    parser.add_argument("--label", default="IDC 资讯", type=one_line)
+    parser.add_argument(
+        "--episode", type=Path, help="Registered episode and editorial plan"
+    )
+    parser.add_argument("--title", type=one_line)
+    parser.add_argument("--subtitle", type=one_line)
+    parser.add_argument("--label", type=one_line)
+    parser.add_argument("--domestic-title", type=one_line)
+    parser.add_argument("--international-title", type=one_line)
+    parser.add_argument("--domestic-art", help="grid, cooling or campus")
+    parser.add_argument("--international-art", help="grid, cooling or campus")
     parser.add_argument("--font", required=True, help="Installed Chinese font path")
     parser.add_argument(
         "--bold-font", required=True, help="Installed bold Chinese font path"
@@ -279,7 +326,7 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     try:
-        image = render(args.title, args.subtitle, args.label, args.font, args.bold_font)
+        image = render_opening(args)
     except (OSError, ValueError) as error:
         parser.error(str(error))
     args.output.parent.mkdir(parents=True, exist_ok=True)
