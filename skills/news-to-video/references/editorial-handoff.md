@@ -8,6 +8,7 @@
 
 - 根：`schema_version:1`、`package_id`、`domain:idc|web3`、`coverage:{start,end,timezone,limitations}`、`news`。
 - 新闻：`news_id`、`title`、`topic_key`、`canonical_url`、`delta`、`claims`、`evidence`、`paragraphs`、`limitations`、`material_constraints`。可加 `project`、`version`、`category`。
+- 地域：`event_geography: {region, evidence_id}` 为新闻级字段，`region` 使用 `domestic`（中国）或 `international`，`evidence_id` 引用该条新闻中支持地点或市场归属的原文。无法判定时省略字段，在新闻局限中说明。旧包、确认稿和独立文本仍可按原结构校验。用于生效日及之后的常规数据中心日更新成片时，按[日更地域覆盖](daily-editorial-workflow.md#idcaidc-常规日更地域覆盖)汇总入选事件及锁稿中的主张。
 - 证据：`evidence_id,url,publisher,published_at,event_date,readable_excerpt,source_type`。原始日期与事件日期分开，未知明确 `null`；摘录短而可核对，完整必要事实以自己的话概括，遵守引用限制。source_type 保留维护方／厂商、运营者、规范或独立分析等归属。
 - 主张：`claim_id,text,evidence_ids`。段落：`paragraph_id,text,claim_ids`，必要时另加 `spoken` 说明读法，含义保持一致。
 - 所有新闻、证据、主张和段落ID在包内唯一；混合节目不同包的新闻／主张／证据／段落ID、package_id、topic_key及canonical_url也不得重复；不假定上游总会加领域前缀。同一跨领域事件合并为一个新闻并记录两侧证据，不能重复计数。

@@ -1,5 +1,7 @@
 # Daily Media Lab
 
+[China and international coverage in daily data-center videos](docs/progress/2026-12-25-idc-daily-regional-coverage.md) · Starting December 26, 2026 (Beijing time), each routine IDC/AIDC edition covers at least one distinct event in China and one abroad.
+
 [Narration transitions](docs/progress/2026-12-21-voice-joins.md) · Starting December 22, 2026 (Beijing time), new episodes use speech boundaries to time pauses. Frozen recordings stay unchanged.
 
 [Script review and shot continuity](docs/progress/2026-12-21-editorial-beats.md) · Check claims and repetition, plan shots around what viewers learn, and trace revised claims to affected shots.

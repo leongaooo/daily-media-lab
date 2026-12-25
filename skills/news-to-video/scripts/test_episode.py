@@ -10,12 +10,14 @@ import subprocess
 import sys
 
 import episode
+from test_daily_editorial import plan as daily_plan
 
 
-def package(domain="idc"):
+def package(domain="idc", prefix=None):
+    prefix = prefix or domain
     return {
         "schema_version": 1,
-        "package_id": f"{domain}-fixture",
+        "package_id": f"{prefix}-fixture",
         "domain": domain,
         "coverage": {
             "start": "2026-11-19",
@@ -25,15 +27,15 @@ def package(domain="idc"):
         },
         "news": [
             {
-                "news_id": f"{domain}-n1",
+                "news_id": f"{prefix}-n1",
                 "title": "Synthetic release",
-                "topic_key": f"{domain}-release-1",
-                "canonical_url": f"https://example.test/{domain}/release",
+                "topic_key": f"{prefix}-release-1",
+                "canonical_url": f"https://example.test/{prefix}/release",
                 "delta": "Synthetic first release; not deployed",
                 "evidence": [
                     {
-                        "evidence_id": f"{domain}-e1",
-                        "url": f"https://example.test/{domain}/release",
+                        "evidence_id": f"{prefix}-e1",
+                        "url": f"https://example.test/{prefix}/release",
                         "publisher": "Fixture maintainer",
                         "published_at": "2026-11-20",
                         "event_date": None,
@@ -43,16 +45,16 @@ def package(domain="idc"):
                 ],
                 "claims": [
                     {
-                        "claim_id": f"{domain}-c1",
+                        "claim_id": f"{prefix}-c1",
                         "text": "Proposed release, not deployment",
-                        "evidence_ids": [f"{domain}-e1"],
+                        "evidence_ids": [f"{prefix}-e1"],
                     }
                 ],
                 "paragraphs": [
                     {
-                        "paragraph_id": f"{domain}-p1",
+                        "paragraph_id": f"{prefix}-p1",
                         "text": "This fixture is a proposal.",
-                        "claim_ids": [f"{domain}-c1"],
+                        "claim_ids": [f"{prefix}-c1"],
                     }
                 ],
                 "limitations": ["No deployment evidence"],
@@ -60,6 +62,122 @@ def package(domain="idc"):
             }
         ],
     }
+
+
+class IdcDailyRegionTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        self.path = self.root / "episode.json"
+        self.plan_path = self.root / "plan.json"
+        self.plan = daily_plan()
+        self.plan["publish_date"] = "2026-12-26"
+        self.domestic = self.regional_package("domestic")
+        self.international = self.regional_package("international")
+
+    def regional_package(self, region):
+        fixture = package(prefix=region)
+        news = fixture["news"][0]
+        news["event_geography"] = {
+            "region": region,
+            "evidence_id": news["evidence"][0]["evidence_id"],
+        }
+        return fixture
+
+    def create(self, *packages, **kwargs):
+        paths = []
+        self.plan["editorial_package_ids"] = [item["package_id"] for item in packages]
+        self.plan["evidence_ids"] = [
+            evidence["evidence_id"]
+            for item in packages
+            for news in item["news"]
+            for evidence in news["evidence"]
+        ]
+        episode.atomic_json(self.plan_path, self.plan)
+        for index, item in enumerate(packages):
+            path = self.root / f"package-{index}.json"
+            episode.atomic_json(path, item)
+            paths.append(path)
+        return episode.create_episode(
+            self.path,
+            self.plan["episode_id"],
+            "synthetic test",
+            paths,
+            editorial_plan=self.plan_path,
+            **kwargs,
+        )
+
+    def test_both_events_must_reach_the_locked_draft(self):
+        bundle = self.domestic
+        bundle["news"].extend(self.international["news"])
+        self.create(bundle)
+        draft = self.root / "draft.json"
+        domestic, international = (news["paragraphs"][0] for news in bundle["news"])
+        episode.draft_episode(self.path, 1, [domestic], draft)
+        with self.assertRaisesRegex(ValueError, "international news in the locked draft"):
+            episode.record_stage(self.path, 2, "editorial_locked", [draft], ["reviewed"])
+        self.assertEqual(episode.read_json(self.path)["revision"], 2)
+        episode.draft_episode(self.path, 2, [domestic, international], draft)
+        args = (self.path, 3, "editorial_locked", [draft], ["reviewed"])
+        state = episode.record_stage(*args)
+        self.assertEqual(episode.record_stage(self.path, 4, *args[2:]), state)
+        episode.verify_episode(state)
+
+    def test_one_region_stops_at_init_on_effective_date(self):
+        for item, missing in (
+            (self.domestic, "international"),
+            (self.international, r"domestic \(China\)"),
+        ):
+            with self.subTest(missing=missing):
+                with self.assertRaisesRegex(ValueError, f"missing {missing} news"):
+                    self.create(item)
+                self.assertFalse(self.path.exists())
+
+    def test_cross_package_republication_cannot_fill_the_other_region(self):
+        self.international["news"][0]["topic_key"] = self.domestic["news"][0]["topic_key"]
+        with self.assertRaisesRegex(ValueError, "Cross-package duplicate event"):
+            self.create(self.domestic, self.international)
+
+    def test_unknown_geography_does_not_count(self):
+        del self.international["news"][0]["event_geography"]
+        with self.assertRaisesRegex(ValueError, "missing international news"):
+            self.create(self.domestic, self.international)
+
+    def test_geography_requires_evidence_from_its_event(self):
+        self.international["news"][0]["event_geography"]["evidence_id"] = "domestic-e1"
+        with self.assertRaisesRegex(ValueError, "cite evidence from the same news item"):
+            self.create(self.domestic, self.international)
+
+    def test_prior_date_uses_legacy_package_fields_with_daily_acceptance(self):
+        self.plan["publish_date"] = "2026-12-25"
+        episode.verify_episode(self.create(package()))
+
+    def test_confirmed_script_and_single_topic_preserve_existing_paths(self):
+        confirmed = self.root / "confirmed.txt"
+        confirmed.write_text("Confirmed wording", encoding="utf-8")
+        state = self.create(package(), confirmed_script=confirmed)
+        self.assertEqual(state["confirmed_script"], episode.file_identity(confirmed))
+        self.path.unlink()
+        self.plan["topic_decision"] = {
+            "source": "user_requested",
+            "reason": "Explicit single-topic commission",
+            "scope": "single_topic",
+        }
+        episode.verify_episode(self.create(package()))
+
+    def test_daily_scan_cannot_use_single_topic_exception(self):
+        self.plan["topic_decision"]["scope"] = "single_topic"
+        with self.assertRaisesRegex(ValueError, "requires a user_requested single_topic"):
+            self.create(package())
+
+    def test_web3_does_not_count_as_idc_and_keeps_its_own_path(self):
+        web3 = package("web3")
+        other_news = web3["news"][0]
+        other_news["event_geography"] = {"region": "international", "evidence_id": "web3-e1"}
+        with self.assertRaisesRegex(ValueError, "missing international news"):
+            self.create(self.domestic, web3)
+        episode.verify_episode(self.create(web3))
 
 
 class EpisodeTests(unittest.TestCase):

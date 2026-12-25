@@ -18,7 +18,7 @@ import subprocess
 from urllib.parse import urlsplit
 import uuid
 
-from daily_editorial import validate_plan
+from daily_editorial import requires_idc_dual_region, validate_plan
 from stability_gate import validate_stability_gate
 
 ACCEPTANCE_CONTRACTS = {"legacy", "daily-v1"}
@@ -442,6 +442,17 @@ def validate_package(package):
         ids.update(ids_to_add)
         evidence_ids = {item["evidence_id"] for item in news["evidence"]}
         claim_ids = {item["claim_id"] for item in news["claims"]}
+        if "event_geography" in news:
+            geography = news["event_geography"]
+            _required_text(geography, ["region", "evidence_id"], "event_geography")
+            if geography["region"] not in {"domestic", "international"}:
+                raise ValueError(
+                    "event_geography.region must be domestic or international"
+                )
+            if geography["evidence_id"] not in evidence_ids:
+                raise ValueError(
+                    "event_geography must cite evidence from the same news item"
+                )
         for evidence in news["evidence"]:
             _required_text(
                 evidence,
@@ -470,14 +481,51 @@ def validate_package(package):
     return package
 
 
-def _package_receipts(paths):
+def _validate_idc_regions(packages, draft_claim_ids=None):
+    """Check evidenced event regions after programme-wide deduplication."""
+    regions = set()
+    has_idc = False
+    for package in packages:
+        if package["domain"] != "idc":
+            continue
+        has_idc = True
+        for news in package["news"]:
+            geography = news.get("event_geography")
+            if not geography:
+                continue
+            if draft_claim_ids is not None and not any(
+                claim["claim_id"] in draft_claim_ids for claim in news["claims"]
+            ):
+                continue
+            regions.add(geography["region"])
+    if has_idc:
+        missing = [
+            label
+            for region, label in (
+                ("domestic", "domestic (China)"),
+                ("international", "international"),
+            )
+            if region not in regions
+        ]
+        if missing:
+            subject = (
+                "the locked draft" if draft_claim_ids is not None else "evidence packages"
+            )
+            raise ValueError(
+                f"IDC daily episode missing {', '.join(missing)} news in {subject}"
+            )
+
+
+def _package_receipts(paths, *, require_idc_regions=False):
     receipts = []
+    validated_packages = []
     seen_ids = set()
     seen_package_ids = set()
     seen_topics = set()
     seen_urls = set()
     for path in paths:
         package = validate_package(read_json(path))
+        validated_packages.append(package)
         if package["package_id"] in seen_package_ids:
             raise ValueError("Package IDs must be unique within an episode")
         seen_package_ids.add(package["package_id"])
@@ -509,6 +557,8 @@ def _package_receipts(paths):
         )
     if not receipts:
         raise ValueError("At least one evidence package is required")
+    if require_idc_regions:
+        _validate_idc_regions(validated_packages)
     return receipts
 
 
@@ -585,7 +635,21 @@ def create_episode(
             raise ValueError(
                 "Episode already exists; resume it instead of replacing its identity"
             )
-        package_receipts = _package_receipts(packages)
+        plan_identity = None
+        require_idc_regions = False
+        if editorial_plan:
+            plan_identity = file_identity(editorial_plan)
+            plan = validate_plan(read_json(editorial_plan))
+            if plan["episode_id"] != episode_id:
+                raise ValueError("Editorial plan episode_id does not match the episode")
+            require_idc_regions = (
+                acceptance_contract == "daily-v1"
+                and not confirmed_script
+                and requires_idc_dual_region(plan)
+            )
+        package_receipts = _package_receipts(
+            packages, require_idc_regions=require_idc_regions
+        )
         state = {
             "schema_version": 1,
             "episode_id": episode_id,
@@ -605,12 +669,7 @@ def create_episode(
             "adoption_receipts": [],
             "failure_receipts": [],
         }
-        if editorial_plan:
-            plan_identity = file_identity(editorial_plan)
-            plan = read_json(editorial_plan)
-            validate_plan(plan)
-            if plan["episode_id"] != episode_id:
-                raise ValueError("Editorial plan episode_id does not match the episode")
+        if plan_identity:
             state["editorial_plan"] = plan_identity
         if confirmed_script:
             state["confirmed_script"] = file_identity(confirmed_script)
@@ -828,6 +887,25 @@ def record_stage(
                     "Editorial lock must include the current draft or confirmed script identity"
                 )
             verify_identity(narration)
+            plan_receipt = state.get("editorial_plan")
+            if (
+                state.get("acceptance_contract") == "daily-v1"
+                and not state.get("confirmed_script")
+                and plan_receipt
+                and requires_idc_dual_region(read_json(plan_receipt["path"]))
+                and "editorial_locked" not in state["stage_receipts"]
+                and any(package["domain"] == "idc" for package in state["packages"])
+            ):
+                draft = read_json(narration["path"])
+                claim_ids = {
+                    claim_id
+                    for paragraph in draft["paragraphs"]
+                    for claim_id in paragraph["claim_ids"]
+                }
+                _validate_idc_regions(
+                    (read_json(package["path"]) for package in state["packages"]),
+                    claim_ids,
+                )
         if stage == "reviewed":
             if state.get("acceptance_contract") == "daily-v1":
                 if not review_receipt:

@@ -16,6 +16,8 @@ description: 将资讯、产品资料、研究稿或已有确认稿制作成中�
 - **main** 是日更与升级的唯一主线。新一期用 production.py new 自动读取已启用基线。已有正式交付用 production.py revalidate，候选通过后走 upgrade.py。旧工程用于[研究与显式复现](references/production-baseline.md#历史项目)。公开混合镜头可按[固定样例](../../examples/main-reproduction/README.md)复验。
 
 - “news-to-video + 最近IDC资讯”：只读取 [IDC技能](../idc-compute-news-digest/SKILL.md) 及其所需来源、七日台账，返回编辑包后继续成片。Web3对应 [Web3技能](../web3-tech-news-digest/SKILL.md)，保留固定来源、专业规则及tracker，不加载IDC。
+- 北京时间 2026-12-26 起，常规 IDC／AIDC 及同类数据中心日更新成片按[日更编辑工作流](references/daily-editorial-workflow.md#idcaidc-常规日更地域覆盖)收齐国内与国外的独立新闻，创建节目清单和锁稿时核对。已有确认稿与明确单题委托按原范围接入。
+
 - 混合一期：两个领域分别核验与去重，一个节目、一条最终时间线、一个MP4；独立新闻可以有不同故事世界，不强造因果。只有明确分集才拆片。
 - 明确仅文字／剧本／计划／图片：到指定产物停止，不因技能名启动未要求的TTS、Blender或渲染。International Data Corporation市场报告、概念问答、合约编码、币价预测不误入领域采编。
 - 已有确认稿件直接按 [接稿规范](references/script-handoff.md) 保护接入，保留原文、数字、顺序、spoken、幕／段落／素材／证据ID；不默认重新采编。要求核对最新变化时仅补核相关事实，实质冲突明确处理，不静默改锁定稿。

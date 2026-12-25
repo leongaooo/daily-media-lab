@@ -1,5 +1,7 @@
 # Daily Media Lab · 日常媒体实验室
 
+[数据中心日更的国内外选题](docs/progress/2026-12-25-idc-daily-regional-coverage.md) · 从北京时间 2026 年 12 月 26 日起，常规 IDC／AIDC 日更同一期覆盖至少一条国内（中国）和一条国外独立新闻。
+
 [新配音的句间衔接](docs/progress/2026-12-21-voice-joins.md) · 2026 年 12 月 22 日起，新一期旁白按实际起音和收音调整停顿，保留已冻结的录音。
 
 [编剧首审与分镜连续性](docs/progress/2026-12-21-editorial-beats.md) · 新稿先查证据和重复，再按观众理解的变化安排镜头。改稿时可按主张编号逐一复核受影响的画面。

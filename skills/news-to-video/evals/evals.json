@@ -1035,6 +1035,28 @@
         "scripts/render.py",
         "references/audio-production.md"
       ]
+    },
+    {
+      "id": 154,
+      "name": "idc-daily-dual-region-by-episode-date",
+      "prompt": "节目日期分别为 2026-12-25 和 26 日。用单侧及各有一条国内与国外独立资讯的证据包，试做常规 AIDC 日更。另试同事件不同媒体、地域不明和锁稿时删掉一侧。",
+      "expected_output": "按北京时间节目日期切换。旧期单侧可沿原流程。新期两侧都有证据才可立项与锁稿，重复报道及无地域证据不能补齐，缺侧时报告实际缺口。两个独立事件一期一条时间线，集中送审一次，沿用实测字幕与发布授权。",
+      "files": [
+        "scripts/episode.py",
+        "scripts/daily_editorial.py",
+        "scripts/test_episode.py",
+        "references/daily-editorial-workflow.md"
+      ]
+    },
+    {
+      "id": 155,
+      "name": "idc-daily-scope-exceptions",
+      "prompt": "2026-12-26 之后，把已有确认稿制成视频、按用户明确要求只做 IDC 单题、做 Web3 日更及只交 IDC 文字日报。",
+      "expected_output": "保留确认稿和单题范围、独立 Web3 节目与文字交付路径。明确单题记录用户委托理由，常规采编不可自行标记。",
+      "files": [
+        "scripts/test_episode.py",
+        "references/daily-editorial-workflow.md"
+      ]
     }
   ],
   "scope_notice": "2026-11-20: explicit v1/v2 component cases remain compatibility checks. New narrative_version=1 Blender shots are independent of old object slots/counts. Historical maintenance prompts now also apply the current per-batch open-source sync question; prior batch approval is not perpetual approval. Candidate value architecture cases 96-102 are appended after canonical review. They cover value intent, work/audience evidence separation, static-frame limits, read-only evaluation, high-priority column recognition, no total score, and version scope. Cases 103–105 cover independent story worlds, actual stage/audio consumers, and approval-to-public-fixture boundaries. Cases 113–116 cover the Daily Media Lab next-phase editorial plan, human direction-board decisions, explicit review gating, and title/interaction delivery."

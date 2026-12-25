@@ -15,6 +15,7 @@ from pathlib import Path
 
 
 SCHEMA_VERSION = 1
+IDC_DUAL_REGION_FROM = date(2026, 12, 26)
 LANES = {"engineering_progress", "technology_operations", "procurement_supply_chain"}
 FORMATS = {"fact", "why", "how_to", "comparison", "choice", "follow_up"}
 LEVELS = {"focus", "supporting", "not_claimed"}
@@ -144,7 +145,21 @@ def validate_plan(plan):
         _require_text(decision.get("reason"), "plan.topic_decision.reason")
         if decision.get("source") not in {"daily_scan", "committee", "user_requested"}:
             raise ValueError("plan.topic_decision.source is unsupported")
+        if "scope" in decision and (
+            decision["scope"] != "single_topic" or decision["source"] != "user_requested"
+        ):
+            raise ValueError(
+                "plan.topic_decision.scope requires a user_requested single_topic"
+            )
     return plan
+
+
+def requires_idc_dual_region(plan):
+    """Use the Beijing programme date and preserve an explicitly commissioned topic."""
+    return (
+        date.fromisoformat(plan["publish_date"]) >= IDC_DUAL_REGION_FROM
+        and plan.get("topic_decision", {}).get("scope") != "single_topic"
+    )
 
 
 def validate_suggestion(suggestion):

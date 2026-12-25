@@ -4,7 +4,7 @@
 
 ## 每期入口
 
-每个新的 IDC／算力日更先建立一份 `daily_editorial` 计划，再把它交给 `episode.py init --editorial-plan`。领域技能仍负责来源、日期、阶段、指标口径、七日去重和证据编辑包。日更计划负责把一个已核验候选变成可执行的节目选择。
+每个新的 IDC／算力日更先建立一份 `daily_editorial` 计划，再把它交给 `episode.py init --editorial-plan`。领域技能仍负责来源、日期、阶段、指标口径、七日去重和证据编辑包。日更计划负责把已核验候选编排成一期可执行的节目。
 
 ```powershell
 python scripts/daily_editorial.py validate-plan editorial-plan.json
@@ -16,6 +16,12 @@ python scripts/episode.py init episode.json `
 ```
 
 `episode.json` 保存计划文件的内容身份。计划文件变化时，`episode.py verify` 会停止恢复，要求重新确认当前节目修订。旧节目和明确的 `legacy` 兼容路径不被追溯改写。
+
+## IDC／AIDC 常规日更地域覆盖
+
+以编辑计划的 `publish_date`（Asia/Shanghai）为节目日期。自 **2026-12-26** 起，同类数据中心常规日更新成片须有至少一条国内（中国）和一条国外的独立新闻。按[领域采编规则](../../idc-compute-news-digest/SKILL.md#常规日更新成片的国内外选题)检索并标记地域。12 月 25 日及以前的节目、历史复验与确认稿按原有清单和授权执行。用户明确委托只做一个专题时，在计划的 `topic_decision` 中记 `source` 为 `user_requested`、`scope` 为 `single_topic`，并在现有 `reason` 里说明授权范围。
+
+用入选新闻建包，`episode.py init` 汇总 IDC 事件的地域标签，发现缺侧即给出缺口。仍缺时向用户说明缺哪一侧以及已查窗口，待找到合格事件再按常规日更立项。已经选齐时按重要性排序，同一期共用一条时间线、一次关键幕集中送审和一份 MP4。有证据支撑同一问题时可并置解读。独立事件各自成幕，分别交代变化、影响及证据。锁稿检查两侧新闻均有主张被口播段落引用，避免组稿合格后剪掉其中一侧。字幕继续以实测成片为准，发布沿用明确授权。
 
 ## 计划必须回答的问题
 
@@ -30,7 +36,7 @@ python scripts/episode.py init episode.json `
 - 可选的一个互动动作。可以邀请点赞、选择后续问题、补充工作经验或提供可核验线索。没有值得回答的动作时使用 `none`。
 - `review_policy: "user_requested_only"`。只有用户明确说“复盘”才读取抖音导出、评论或投入记录。
 
-日更先选一个问题讲完整。其他有证据、但本期没有足够篇幅或制作余量的问题放入 `follow_up_questions`，不能在片中暗示已经回答。
+日更先确定观众收获，独立事件各把自己的问题讲完整。有证据但本期篇幅或制作余量不足的问题放入 `follow_up_questions`，不能在片中暗示已经回答。
 
 ## 从具体处境切入
 
