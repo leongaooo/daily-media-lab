@@ -1,5 +1,7 @@
 # Daily Media Lab · 日常媒体实验室
 
+[AIDC 日更双标题封面](docs/progress/2026-12-29-aidc-covers.md) · 2026 年 12 月 30 日起，常规 AIDC 双地域新片随片交付横竖两张封面。国内、海外各用一行短标题，另有手机缩略图供检查。
+
 [深色双行首帧标题](docs/progress/2026-12-25-idc-dual-region-opening.md) · 北京时间 2026 年 12 月 26 日起，常规双地域数据中心日更首帧国内在上、国外在下，每栏绑定地域、新闻标题和右侧示意。
 
 [数据中心日更的国内外选题](docs/progress/2026-12-25-idc-daily-regional-coverage.md) · 从北京时间 2026 年 12 月 26 日起，常规 IDC／AIDC 日更同一期覆盖至少一条国内（中国）和一条国外独立新闻。

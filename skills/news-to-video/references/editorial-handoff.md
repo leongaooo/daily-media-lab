@@ -82,6 +82,8 @@ python scripts/episode.py adopt episode.json --revision 10 --domain idc --ledger
 
 ## 日更成片回执
 
+对适用的 [AIDC 日更双标题封面](daily-editorial-workflow.md#aidc-日更双标题封面)，交付前用本期正式回执生成两张 PNG 并核验，随 MP4、SRT 一并链接。按视频登记一次交付与采用，保留旧封面回执只读兼容。
+
 新节目由 `episode.py init` 默认启用 `daily-v1`。在正式项目声明 `acceptance_contract: "daily-v1"`、`episode_id`、本期适用的 `baseline_id`、`production_baseline` 文件路径和 `animatic_review_receipt` 路径。先读取基线的实际验收范围，记录本期沿用的做法，按本期内容另作设计。旧清单仍可核验，低层渲染可用于历史重现和预演。新节目正式交付要求审阅绑定到当前正式渲染报告。独立 Blender narrative 继续使用自己的镜头和母版契约，简单图解在正式项目使用时需声明 `visual_contract_version: 1` 及 `simple_diagram_reason`。
 
 1. `animatic_reviewed` 是正式制作阶段的有声技术检查，依赖 `audio_locked` 和 `visual_ready`。先按冻结声样本与完整语义制作代表段。使用 `review_window.py` 取样，保留母版、窗口的独立身份以及句级时间。短片使用 `render.py` 合成有声 MP4。正式入口复核预演项目与整期所选场景，并核验已经冻结的母版和对应 cue。

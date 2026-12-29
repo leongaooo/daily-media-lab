@@ -3,6 +3,9 @@
 *.mp4 binary
 *.wav binary
 *.png binary
+# Preserve the font and its OFL notice verbatim.
+skills/news-to-video/assets/aidc-covers/*.ttf binary
+skills/news-to-video/assets/aidc-covers/OFL.txt -text -whitespace
 *.jpg binary
 *.gif binary
 # Preserve captured third-party evidence without applying source formatting rules.

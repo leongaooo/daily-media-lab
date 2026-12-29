@@ -1068,6 +1068,27 @@
         "scripts/idc_dual_region_opening.py",
         "scripts/test_idc_opening_title.py"
       ]
+    },
+    {
+      "id": 157,
+      "name": "aidc-daily-independent-cover-pair",
+      "prompt": "按北京节目日期 2026-12-30 制作一期常规 AIDC 双地域日更。国内项目已定标，海外仅签入股意向，未签正式协议。",
+      "expected_output": "沿用一次关键幕送审。交付时从本期计划与正式新作回执生成独立的 1920×1080 和 1080×1920 PNG，国内在上、海外在下，保留定标和拟入股的差别。核对手机小图、裁切及角标，随 MP4、SRT 链接两张封面，首帧与发布标题各自保持独立。超长标题先改写，再检查关键限定。",
+      "files": [
+        "scripts/aidc_cover_delivery.py",
+        "scripts/aidc_covers.py",
+        "references/daily-editorial-workflow.md"
+      ]
+    },
+    {
+      "id": 158,
+      "name": "aidc-cover-eligibility-and-receipt",
+      "prompt": "分别尝试 2026-12-29 的 AIDC 日更、30 日的 IDC 栏目、Web3、确认稿、明确单题、历史复验和当日常规 AIDC 片。后者再试缺一侧标题、传入其他期成片回执或替换视频。",
+      "expected_output": "只有生效日起常规 AIDC 双地域新片默认附封面。缺项或当期身份不符须反馈并修正，不改旧片或启用旧版封面采用流程。",
+      "files": [
+        "scripts/test_aidc_cover_delivery.py",
+        "references/editorial-handoff.md"
+      ]
     }
   ],
   "scope_notice": "2026-11-20: explicit v1/v2 component cases remain compatibility checks. New narrative_version=1 Blender shots are independent of old object slots/counts. Historical maintenance prompts now also apply the current per-batch open-source sync question; prior batch approval is not perpetual approval. Candidate value architecture cases 96-102 are appended after canonical review. They cover value intent, work/audience evidence separation, static-frame limits, read-only evaluation, high-priority column recognition, no total score, and version scope. Cases 103–105 cover independent story worlds, actual stage/audio consumers, and approval-to-public-fixture boundaries. Cases 113–116 cover the Daily Media Lab next-phase editorial plan, human direction-board decisions, explicit review gating, and title/interaction delivery."

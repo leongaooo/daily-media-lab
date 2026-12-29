@@ -1,5 +1,7 @@
 # Daily Media Lab
 
+[Two headlines for daily AIDC covers](docs/progress/2026-12-29-aidc-covers.md) · Starting December 30, 2026 (Beijing time), each new AIDC daily edition covering China and international news includes landscape and portrait covers. A separate preview shows how both headlines read at thumbnail size.
+
 [Two-row opening card](docs/progress/2026-12-25-idc-dual-region-opening.md) · Effective December 26, 2026 (Beijing time), routine data-center editions open with a dark card showing China and international headlines in separate rows.
 
 [China and international coverage in daily data-center videos](docs/progress/2026-12-25-idc-daily-regional-coverage.md) · Starting December 26, 2026 (Beijing time), each routine IDC/AIDC edition covers at least one distinct event in China and one abroad.

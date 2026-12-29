@@ -2,6 +2,12 @@
 
 项目自有代码许可证不覆盖第三方音乐、声音、模型、字体及其他依赖。下面记录本次导出的实际素材信息，不替代各来源的许可原文。
 
+## AIDC 封面字体与图形
+
+[Ma Shan Zheng Regular](https://github.com/google/fonts/tree/main/ofl/mashanzheng) © 2018 The Ma Shan Zheng Project Authors。原始字体随 [SIL Open Font License 1.1](skills/news-to-video/assets/aidc-covers/OFL.txt) 分发。字体文件 SHA-256 为 `6d2546bb189c732a8ca29af9e22457b152387d158aa459e4ac2ce1e51788b7fb`。
+
+两张无新闻标题的底图和单字“拟”的笔画蒙版为本项目绘制的模板。底图中的地域文字使用 [Noto Sans SC](https://github.com/google/fonts/tree/main/ofl/notosanssc) 渲染，仓库仅含这部分文字的像素。模板不含视频截图或私人参考图。
+
 ## 音乐
 
 技能保留当前音乐池的三首曲目、manifest、署名与许可证据快照：Voice Over Under、Tech Live、Inspired。来源及文件身份见 `skills/news-to-video/assets/music-pool/manifest.json`。这些曲目不是本仓库原创。
