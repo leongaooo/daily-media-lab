@@ -1,4 +1,5 @@
 <p align="center"><img src="assets/brand/daily-media-lab-256.png" width="80" height="80" alt="daily-media-lab: a slanted film strip — one frame of picture, one of waveform"></p>
+
 # Daily Media Lab
 
 [Two headlines for daily AIDC covers](docs/progress/2026-12-29-aidc-covers.md) · Starting December 30, 2026 (Beijing time), each new AIDC daily edition covering China and international news includes landscape and portrait covers. A separate preview shows how both headlines read at thumbnail size.

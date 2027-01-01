@@ -1,4 +1,5 @@
 <p align="center"><img src="assets/brand/daily-media-lab-256.png" width="80" height="80" alt="daily-media-lab：一条斜放的胶片帧带，一格画面、一格波形"></p>
+
 # Daily Media Lab · 日常媒体实验室
 
 [AIDC 日更双标题封面](docs/progress/2026-12-29-aidc-covers.md) · 2026 年 12 月 30 日起，常规 AIDC 双地域新片随片交付横竖两张封面。国内、海外各用一行短标题，另有手机缩略图供检查。
