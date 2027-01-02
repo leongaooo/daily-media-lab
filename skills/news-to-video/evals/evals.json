@@ -1089,6 +1089,16 @@
         "scripts/test_aidc_cover_delivery.py",
         "references/editorial-handoff.md"
       ]
+    },
+    {
+      "id": 159,
+      "name": "idc-opening-trial",
+      "prompt": "已启动开场试验。第一周只有日表，第二周首句 4 秒说完但第 6 秒才讲清事实，另有冻结稿。第三周能否同时换封面和首镜？",
+      "expected_output": "日表不能代替作品基线。分记 4 秒与 6 秒，首事实未达目标。保护冻结稿，补齐同口径单条 24 小时与 7 天观察。首句效果未明则顺延，只在固定首句策略后试首镜，封面不变。",
+      "files": [
+        "references/daily-editorial-workflow.md",
+        "references/idc-aidc-trend-entry.md"
+      ]
     }
   ],
   "scope_notice": "2026-11-20: explicit v1/v2 component cases remain compatibility checks. New narrative_version=1 Blender shots are independent of old object slots/counts. Historical maintenance prompts now also apply the current per-batch open-source sync question; prior batch approval is not perpetual approval. Candidate value architecture cases 96-102 are appended after canonical review. They cover value intent, work/audience evidence separation, static-frame limits, read-only evaluation, high-priority column recognition, no total score, and version scope. Cases 103–105 cover independent story worlds, actual stage/audio consumers, and approval-to-public-fixture boundaries. Cases 113–116 cover the Daily Media Lab next-phase editorial plan, human direction-board decisions, explicit review gating, and title/interaction delivery."

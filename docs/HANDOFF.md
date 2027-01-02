@@ -1,5 +1,7 @@
 # 当前交接
 
+[开场试验](progress/2027-01-02-opening-trial.md)仅在明确启动后按发布记录分轮。下一步用现版积累单条基线。
+
 北京时间 2026-12-30 起，按[双标题封面流程](../skills/news-to-video/references/daily-editorial-workflow.md#aidc-日更双标题封面)在常规 AIDC 日更正式合成后核验横竖版。首期用真实回执检查短标题、裁切和时长遮挡，随片交付两张 PNG。
 
 北京时间 2026-12-26 起，常规双地域数据中心日更经节目清单渲染[深色双行首帧](../skills/news-to-video/references/daily-editorial-workflow.md#横屏首帧标题区)，首期按带声预演与正式 MP4 检查首句字幕承接。

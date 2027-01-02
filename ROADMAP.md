@@ -1,5 +1,7 @@
 # Roadmap · 唯一任务状态表
 
+- EDIT-158（2027-01-02，维护者与 Codex）已交付[开场试验流程与空白记录](docs/progress/2027-01-02-opening-trial.md)。实际作品观察待开展。
+
 - EDIT-157（2026-12-29，维护者与 Codex）已完成[AIDC 横竖双标题封面及缩略图检查](docs/progress/2026-12-29-aidc-covers.md)。首期真实节目与平台展示待验证。
 
 - EDIT-156（2026-12-25，维护者与 Codex）已完成[深色双行首帧及节目日期切换](docs/progress/2026-12-25-idc-dual-region-opening.md)。首期正式 MP4 的首句、字幕与标题衔接待验证。
